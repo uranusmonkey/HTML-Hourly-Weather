@@ -19,7 +19,7 @@ h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.3px;background:var(-
 #st.ok{color:var(--d);background:rgba(76,220,120,.14)}#st.warn{color:var(--h);background:rgba(255,176,46,.14)}
 button{font:inherit;font-size:13px;border:1px solid var(--bd);border-radius:99px;padding:6px 14px;background:var(--btn);color:var(--fg);cursor:pointer}
 button:disabled{opacity:.5}
-.btns,.rng{display:flex;gap:6px}.rng{padding:0 16px 6px}.rng button.on{background:var(--accent);color:#fff;border-color:transparent;font-weight:700}
+.btns{display:flex;gap:6px}#help{font-weight:700;min-width:36px}
 .cw{display:flex;margin:6px 12px 0;background:var(--card);border:1px solid var(--bd);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
 .ax{flex:none;display:block}
 .scroll{flex:1;min-width:0;overflow:hidden}
@@ -41,6 +41,7 @@ text{font:11px -apple-system,sans-serif;fill:var(--mut)}
 .fd .nm{font-weight:700;font-size:15px}.fd .st{font-size:13px;color:var(--mut)}
 .fd .tp{margin-left:auto;text-align:right;font-variant-numeric:tabular-nums;font-size:16px;font-weight:700;white-space:nowrap}
 .fd .dt{padding:0 12px 12px 56px;font-size:14px;line-height:1.45}.fd .dt p{margin:6px 0}.fd .dt b{color:var(--fg)}
+.tips{margin:12px 0 0;padding-left:18px;font-size:14px;line-height:1.5}.tips li{margin:9px 0}.tips b{color:var(--fg)}
 .sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);display:flex;align-items:flex-end}.sheet[hidden]{display:none}
 .panel{width:100%;max-height:88vh;overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:20px 20px 0 0;padding:16px 16px calc(22px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
 .ph{display:flex;justify-content:space-between;align-items:center}.ph b{font-size:18px}
@@ -55,11 +56,20 @@ text{font:11px -apple-system,sans-serif;fill:var(--mut)}
 .th{padding:6px;border-radius:12px;font-size:12px}.th.on{outline:2px solid var(--fg)}
 .th i{display:block;position:relative;height:34px;border-radius:8px;margin-bottom:5px}.th u{position:absolute;left:6px;right:6px;bottom:5px;height:4px;border-radius:2px}
 </style></head><body>
-<header><div><h1 id="place">Greece, NY</h1><div class="sub"><span id="hrs">48</span>-hour forecast<span id="st"></span></div></div><div class="btns"><button id="loc" title="Settings" aria-label="Settings">⚙️</button><button id="rf">Refresh</button></div></header>
+<header><div><h1 id="place">Greece, NY</h1><div class="sub"><span id="st" style="margin-left:0"></span></div></div><div class="btns"><button id="help" title="Tips" aria-label="Tips">?</button><button id="loc" title="Settings" aria-label="Settings">⚙️</button><button id="rf">Refresh</button></div></header>
 <div id="top"></div>
-<div class="rng" id="rng"><button data-h="24">24 hr</button><button data-h="48" class="on">48 hr</button><button data-h="0">7 day</button></div>
 <div class="cw"><svg class="ax" id="ax"></svg><div class="scroll" id="sc"><svg id="svg"></svg></div></div>
-<div class="foot">Drag to move through time. Press and hold, then drag to read the values right on the lines. Pinch with two fingers to zoom. Data: National Weather Service (weather.gov). The app asks for your location when it opens (US only). Tap ⚙️ to enter a location or change the theme.</div>
+<div class="sheet" id="hsheet" hidden><div class="panel">
+<div class="ph"><b>Tips</b><button id="hx">Got it</button></div>
+<ul class="tips">
+<li><b>Move through time.</b> Drag left or right on the graphs.</li>
+<li><b>Read exact values.</b> Press and hold on a graph, then drag. The values appear right on the lines.</li>
+<li><b>Zoom.</b> Pinch with two fingers to see more or less time. Moving two fingers together also slides the graphs.</li>
+<li><b>Now.</b> The bright vertical line marks the current time and shows the current values.</li>
+<li><b>Alerts and forecast.</b> Active watches and warnings show at the top. Tap one for details, and tap a day to read its full forecast.</li>
+<li><b>Location and theme.</b> Tap the gear to enter a place or pick a theme. The app asks for your location when it opens (US only).</li>
+<li><b>Data.</b> Forecasts and alerts come from the National Weather Service (weather.gov) and reload each time you open or refresh.</li>
+</ul></div></div>
 <div class="sheet" id="sheet" hidden><div class="panel">
 <div class="ph"><b>Settings</b><button id="x">Done</button></div>
 <h3>Location</h3>
@@ -167,7 +177,7 @@ function renderTop(){
 }
 function setData(raw){
   H=raw.map(o=>({...o,hr:o.time.getHours(),day:isDay(o.time.getTime()+18e5),feels:o.feels!=null?o.feels:feelsF(o.t,o.wind),rh:o.rh===null?rhF(o.t,o.dew):o.rh}));
-  N=H.length;sel=Math.min(sel,N-1);document.getElementById("hrs").textContent=N;
+  N=H.length;sel=Math.min(sel,N-1);
   const mn=Math.floor(Math.min(...H.map(h=>Math.min(h.t,h.dew,h.feels)))/5)*5-5,mx=Math.ceil(Math.max(...H.map(h=>h.t)))+4;
   const tmax=Math.ceil(mx/5)*5,gmax=Math.max(10,Math.ceil(Math.max(...H.map(h=>h.gust))/10)*10);
   const qmax=Math.max(.1,Math.ceil(Math.max(...H.map(h=>h.qpf))*20)/20),smax=Math.max(1,Math.ceil(Math.max(...H.map(h=>h.snow))));
@@ -186,6 +196,7 @@ const X=i=>L+i*STEP+STEP/2;
 function draw(){
   W=L+N*STEP+R;
   const g=[],a=[],iv=STEP>=40?1:STEP>=20?3:STEP>=10?6:STEP>=5?12:24,bw=Math.max(1,STEP*.72);
+  const nowI=(Date.now()-H[0].time.getTime())/36e5,nowX=(nowI>=0&&nowI<=N-1)?X(0)+nowI*STEP:null;
   const V=[];
   const runs=[];let rs=-1;H.forEach((h,i)=>{if(!h.day&&rs<0)rs=i;if(rs>=0&&(h.day||i===N-1)){runs.push([rs,h.day?i:i+1]);rs=-1}});
   panels.forEach(p=>{g.push(`<rect x="${L}" y="${p.y}" width="${N*STEP}" height="${p.h}" fill="${C('--daybg')}"/>`);
@@ -205,6 +216,7 @@ function draw(){
     const ser=p.ser;
     H.forEach((h,i)=>{
       if(h.hr%iv)return;
+      if(nowX!==null&&X(i)>nowX-30&&X(i)<nowX+70)return;
       const x=X(i),tx=clamp(x,L+10,W-R-10);let prev=-99;
       ser.filter(([k])=>!((k==="qpf"||k==="snow")&&!(h[k]>0))).map(([k,c])=>({k,c,dy:Y(h[k])})).sort((a,b)=>a.dy-b.dy).forEach(o=>{
         const col=C(o.c),ty=Math.max(o.dy-6,prev+11,p.y+9);prev=ty;
@@ -216,6 +228,23 @@ function draw(){
     if(h.hr===0)g.push(`<line x1="${X(i)}" x2="${X(i)}" y1="${TOP-4}" y2="${HT-4}" stroke="${C('--day')}" stroke-width="1.4"/>`);
     if(h.hr===0||(i===0&&(24-h.hr)>=6))g.push(`<text x="${X(i)+3}" y="18" style="font-weight:700;font-size:14px;fill:${C('--fg')}">${h.time.toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"})}</text>`)});
   g.push(`<g id="vals">${V.join("")}</g>`);
+  const NW=[];
+  if(nowX!==null){
+    const i0=Math.min(Math.floor(nowI),N-1),i1=Math.min(i0+1,N-1),f=nowI-i0,acc=(C('--accent').match(/#[0-9a-f]{6}/i)||[C('--fg')])[0];
+    const flip=nowX-sc.scrollLeft>sc.clientWidth*.58,anc=flip?"end":"start",dx=flip?-9:9;
+    NW.push(`<line x1="${nowX}" x2="${nowX}" y1="${TOP-4}" y2="${HT-4}" stroke="${acc}" stroke-width="2"/>`);
+    panels.forEach(p=>{
+      const Y=v=>p.y+p.h-(v-p.min)/(p.max-p.min)*p.h;
+      const pts=p.ser.map(([k,c])=>{const bar=k==="qpf"||k==="snow",v=bar?H[i0][k]:H[i0][k]*(1-f)+H[i1][k]*f;return {k,c,v,dy:Y(v),ty:clamp(Y(v),p.y+8,p.y+p.h-3),skip:bar&&!(v>0)}}).filter(o=>!o.skip).sort((a,b)=>a.ty-b.ty);
+      for(let j=1;j<pts.length;j++)if(pts[j].ty<pts[j-1].ty+13)pts[j].ty=pts[j-1].ty+13;
+      pts.forEach(o=>{const col=C(o.c);
+        NW.push(`<circle cx="${nowX}" cy="${o.dy}" r="4" fill="${col}" stroke="${C('--halo')}" stroke-width="2"/>`);
+        NW.push(`<text x="${nowX+dx}" y="${o.ty+4}" text-anchor="${anc}" style="font:700 12px -apple-system,sans-serif;fill:${col};stroke:${C('--halo')};stroke-width:3.5px;paint-order:stroke;stroke-linejoin:round">${FMT[o.k](o.v,H[i0])}</text>`)});
+    });
+    const px=Math.max(nowX,L+24);
+    NW.push(`<rect x="${px-24}" y="2" width="48" height="21" rx="10.5" fill="${acc}"/><text x="${px}" y="17" text-anchor="middle" style="font-weight:700;font-size:13px;fill:#fff">Now</text>`);
+  }
+  g.push(`<g id="nowg">${NW.join("")}</g>`);
   g.push(`<line id="cx" y1="${TOP-4}" y2="${HT-4}" stroke="${C('--fg')}" stroke-width="1.5" stroke-dasharray="3 3" style="display:none"/><g id="pk"></g>`);
   svg.setAttribute("width",W);svg.setAttribute("height",HT);svg.setAttribute("viewBox",`0 0 ${W} ${HT}`);svg.innerHTML=g.join("");
   ax.setAttribute("width",AXW);ax.setAttribute("height",HT);ax.innerHTML=a.join("");
@@ -230,6 +259,7 @@ let scrubbing=false;
 function mark(){
   const cx=document.getElementById("cx"),pk=document.getElementById("pk"),vs=document.getElementById("vals");if(!cx)return;
   if(vs)vs.style.display=scrubbing?"none":"";
+  const ng=document.getElementById("nowg");if(ng)ng.style.display=scrubbing?"none":"";
   if(!scrubbing){cx.style.display="none";pk.innerHTML="";return}
   const h=H[sel],x=X(sel),vl=sc.scrollLeft,flip=x-vl>sc.clientWidth*.58,anc=flip?"end":"start",dx=flip?-9:9,out=[];
   cx.style.display="";cx.setAttribute("x1",x);cx.setAttribute("x2",x);
@@ -252,7 +282,7 @@ function zoomTo(ns,cx,hrs){
   ns=clamp(ns,minStep(),64);
   const vx=cx-sc.getBoundingClientRect().left;
   if(hrs===undefined)hrs=(sc.scrollLeft+vx-L)/STEP;
-  if(Math.abs(ns-STEP)>=.05){STEP=ns;draw();document.querySelectorAll("#rng button").forEach(b=>b.classList.remove("on"))}
+  if(Math.abs(ns-STEP)>=.05){STEP=ns;draw()}
   sc.scrollLeft=hrs*STEP+L-vx;placeTitles();
 }
 let raf=0,pend=null;
@@ -295,11 +325,6 @@ sc.addEventListener("wheel",e=>{
 },{passive:false});
 sc.addEventListener("scroll",placeTitles);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(cfg.theme==="auto")applyTheme()});
-document.getElementById("rng").addEventListener("click",e=>{
-  const b=e.target.closest("button");if(!b)return;
-  const h=+b.dataset.h||N;STEP=clamp((sc.clientWidth-L-R)/h,minStep(),64);draw();sc.scrollLeft=0;placeTitles();
-  document.querySelectorAll("#rng button").forEach(x=>x.classList.toggle("on",x===b));
-});
 /* data loading */
 const st=document.getElementById("st"),rf=document.getElementById("rf");
 const status=t=>{st.textContent=t;st.className=/^Live/.test(t)?"ok":/^Loading/.test(t)?"":"warn"};
@@ -369,6 +394,20 @@ const TH={
  sand:mkT("Sand",0,["#f6efe4","#ece1d0","#fffaf1","rgba(90,60,20,.12)","0 6px 24px rgba(120,80,30,.12)","none","linear-gradient(135deg,#e8590c,#f59f00)","#2b2118","#7a6a58","rgba(90,60,20,.12)","#fffaf0","#dcc9aa","#a89476","rgba(255,250,240,.92)","#d9381e","#2f855a","#9c3fb0","#2563eb","#8a7a68","#0e8aa5","#c27803","#0f9d76","#6d5bd0"]),
  peach:mkT("Peach",0,["#fff1ea","#fde3d6","#ffffff","rgba(150,60,30,.12)","0 6px 24px rgba(200,90,50,.12)","none","linear-gradient(135deg,#ff5e62,#ff9966)","#3a1d16","#8a5e52","rgba(150,60,30,.12)","#fffaf6","#efc3af","#c9947f","rgba(255,248,244,.92)","#e11d48","#2f9e60","#a244b8","#2a6fdb","#9a7d72","#0f8fb0","#d97706","#0f9d76","#6d5bd0"])
 };
+const PAL_D=["#ff4d6d","#8cff4d","#d27bff","#4aa3ff","#9db4d6","#29d3ff","#ffb02e","#19e6b8","#b8a4ff"],PAL_L=["#e11d48","#16a34a","#9333ea","#2563eb","#64748b","#0891b2","#d97706","#059669","#6366f1"];
+const gen=(n,dark,o)=>mkT(n,dark,[o.bg,o.card,o.btn,dark?"rgba(255,255,255,.12)":"rgba(20,30,60,.12)","0 10px 40px "+o.gl,o.glow?`radial-gradient(100% 36% at 50% 0%,${o.glow} 0%,rgba(0,0,0,0) 100%)`:"none",`linear-gradient(135deg,${o.a1},${o.a2})`,o.fg,o.mut,dark?"rgba(255,255,255,.11)":"rgba(20,30,60,.10)",o.day,o.night,o.line,dark?"rgba(0,0,0,.88)":"rgba(255,255,255,.92)",...(dark?PAL_D:PAL_L)]);
+Object.assign(TH,{
+ ocean:gen("Ocean",1,{bg:"#04101c",card:"#08192a",btn:"#0f2540",day:"#12426b",night:"#030b14",line:"#3f86b8",fg:"#eaf6ff",mut:"#84a9c6",a1:"#0a8fe8",a2:"#00c2b0",glow:"#0a3d66",gl:"rgba(0,160,255,.16)"}),
+ forest:gen("Forest",1,{bg:"#050f0a",card:"#0a1a12",btn:"#112a1c",day:"#1d4a30",night:"#030a06",line:"#4f9a70",fg:"#eaffef",mut:"#86b79a",a1:"#1f9d5a",a2:"#8fc23a",glow:"#0f4a2a",gl:"rgba(47,191,113,.16)"}),
+ aurora:gen("Aurora",1,{bg:"#060c1a",card:"#0c1428",btn:"#161f3a",day:"#143d50",night:"#050a16",line:"#4aa8b8",fg:"#f0f6ff",mut:"#8fa0c6",a1:"#12b8a0",a2:"#8a5cff",glow:"#2a1b66",gl:"rgba(138,92,255,.18)"}),
+ graphite:gen("Graphite",1,{bg:"#0e0f12",card:"#17181c",btn:"#222429",day:"#34373f",night:"#0a0a0c",line:"#6a6f7a",fg:"#f1f2f4",mut:"#9a9ea8",a1:"#5b6b8c",a2:"#7d93bd",glow:"",gl:"rgba(0,0,0,.4)"}),
+ nord:gen("Nord",1,{bg:"#1b2029",card:"#222a36",btn:"#2e3848",day:"#3b4a63",night:"#161b23",line:"#6f86a8",fg:"#eceff4",mut:"#9aa7bd",a1:"#4c78a8",a2:"#5fa0b8",glow:"#2c3a52",gl:"rgba(94,129,172,.18)"}),
+ dracula:gen("Dracula",1,{bg:"#14111f",card:"#1d1a2e",btn:"#292540",day:"#3a3560",night:"#0d0b16",line:"#7a6fb8",fg:"#f8f8f2",mut:"#a39dc4",a1:"#9b6cf0",a2:"#e0509e",glow:"#3b2a66",gl:"rgba(189,147,249,.18)"}),
+ rose:gen("Rose",0,{bg:"#fdf0f3",card:"#f6dde4",btn:"#ffffff",day:"#fffafb",night:"#e8bfcc",line:"#c98aa0",fg:"#3a1823",mut:"#8c5a6b",a1:"#e11d6a",a2:"#ff6b9d",glow:"",gl:"rgba(225,29,106,.12)"}),
+ mint:gen("Mint",0,{bg:"#eef8f3",card:"#dcefe6",btn:"#ffffff",day:"#fbfffd",night:"#bfdccd",line:"#7fae98",fg:"#10281d",mut:"#5a7a6a",a1:"#0b8f5b",a2:"#34b27f",glow:"",gl:"rgba(14,166,107,.12)"}),
+ sky:gen("Sky",0,{bg:"#edf5ff",card:"#d9e8fb",btn:"#ffffff",day:"#fafdff",night:"#b9cfee",line:"#7d9bc4",fg:"#0f1f36",mut:"#566e8f",a1:"#1d6fe8",a2:"#35a0f0",glow:"",gl:"rgba(29,111,232,.12)"}),
+ lavender:gen("Lavender",0,{bg:"#f4f0fd",card:"#e7dff8",btn:"#ffffff",day:"#fdfbff",night:"#cbbdee",line:"#9a86c8",fg:"#221638",mut:"#6e5d93",a1:"#7c3aed",a2:"#b455e0",glow:"",gl:"rgba(124,58,237,.12)"})
+});
 function applyTheme(){
   const k=TH[cfg.theme]?cfg.theme:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"),t=TH[k],r=document.documentElement;
   Object.entries(t.v).forEach(([a,b])=>r.style.setProperty(a,b));r.style.colorScheme=t.dark?"dark":"light";
@@ -423,6 +462,10 @@ document.getElementById("lf").addEventListener("submit",async e=>{
 document.getElementById("mine").addEventListener("click",()=>{
   cfg.mode="auto";saveCfg();try{localStorage.removeItem("locDenied")}catch(e){}sheet.hidden=true;locate(true);
 });
+const hs=document.getElementById("hsheet");
+document.getElementById("help").addEventListener("click",()=>{hs.hidden=false});
+document.getElementById("hx").addEventListener("click",()=>{hs.hidden=true});
+hs.addEventListener("click",e=>{if(e.target===hs)hs.hidden=true});
 (()=>{
   const S=180,mk=()=>{const c=document.createElement("canvas");c.width=c.height=S;return c},c=mk(),x=c.getContext("2d"),hz=118;
   let g=x.createLinearGradient(0,0,0,S);[[0,"#10002b"],[.42,"#6a1b9a"],[.68,"#ff2e93"],[.88,"#ff8a3d"],[1,"#ffd166"]].forEach(a=>g.addColorStop(...a));
@@ -455,4 +498,5 @@ setData(demo());status("Sample data");
 STEP=clamp((sc.clientWidth-L-R)/48,minStep(),64);draw();
 live();
 autoLocate();
+setInterval(()=>{if(H.length&&!ptrs.size&&!scrubbing)draw()},60000);
 </script></body></html>
