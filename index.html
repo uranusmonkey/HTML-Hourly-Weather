@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Forecast">
+<meta name="build" content="2026-12-20.2">
 <meta name="theme-color" content="#05070d" media="(prefers-color-scheme: dark)">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
@@ -68,6 +69,7 @@ text{font:11px -apple-system,sans-serif;fill:var(--mut)}
 <li><b>Now.</b> The bright vertical line marks the current time and shows the current values.</li>
 <li><b>Alerts and forecast.</b> Active watches and warnings show at the top. Tap one for details, and tap a day to read its full forecast.</li>
 <li><b>Location and theme.</b> Tap the gear to enter a place or pick a theme. The app asks for your location when it opens (US only).</li>
+<li><b>Version.</b> <span id="ver"></span>. The app checks for a newer version each time you open it.</li>
 <li><b>Data.</b> Forecasts and alerts come from the National Weather Service (weather.gov) and reload each time you open or refresh.</li>
 </ul></div></div>
 <div class="sheet" id="sheet" hidden><div class="panel">
@@ -328,7 +330,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(cfg
 /* data loading */
 const st=document.getElementById("st"),rf=document.getElementById("rf");
 const status=t=>{st.textContent=t;st.className=/^Live/.test(t)?"ok":/^Loading/.test(t)?"":"warn"};
-let busy=false,again=false,note="",all=[],loc=null;
+let busy=false,again=false,note="",lastLive=0,all=[],loc=null;
 try{loc=JSON.parse(localStorage.getItem("loc"))}catch(e){}
 const DEF={lat:43.209,lon:-77.693,name:"Greece, NY"};
 if(!loc)loc={...DEF};
@@ -350,7 +352,7 @@ async function live(retry){
     all=fromNWS(g.value);
     fc=f.status==="fulfilled"?(f.value.properties.periods||[]):[];
     alertsState=al.status==="fulfilled"?"ok":"fail";alerts=alertsState==="ok"?al.value.features.map(x=>x.properties):[];
-    topKey=key;show();renderTop();
+    topKey=key;lastLive=Date.now();show();renderTop();
     status("Live · weather.gov · "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+note);
   }catch(e){
     const c=e&&e.code,sc2=e&&e.status;
@@ -498,5 +500,16 @@ setData(demo());status("Sample data");
 STEP=clamp((sc.clientWidth-L-R)/48,minStep(),64);draw();
 live();
 autoLocate();
+const BUILD=document.querySelector('meta[name="build"]').content;
+document.getElementById("ver").textContent=BUILD;
+async function checkUpdate(){
+  try{
+    const r=await fetch(location.pathname+"?chk="+Date.now(),{cache:"no-store"});if(!r.ok)return;
+    const m=/<meta name="build" content="([^"]+)"/.exec(await r.text());
+    if(m&&m[1]!==BUILD&&sessionStorage.getItem("tb")!==m[1]){sessionStorage.setItem("tb",m[1]);status("Updating app…");location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}
+  }catch(e){}
+}
+checkUpdate();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){checkUpdate();if(Date.now()-lastLive>300000)live()}});
 setInterval(()=>{if(H.length&&!ptrs.size&&!scrubbing)draw()},60000);
 </script></body></html>
