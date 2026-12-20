@@ -3,21 +3,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Forecast">
+<meta name="theme-color" content="#05070d" media="(prefers-color-scheme: dark)">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
---bg:#f4f6f9;--card:#fff;--fg:#141922;--mut:#69727f;--grid:#e4e7ec;--night:rgba(50,70,120,.08);--day:#b7bdc8;
---t:#e5484d;--d:#2f9e44;--f:#8e4ec6;--w:#2b6fdb;--s:#7b8594;--p:#0891b2;--h:#d97f00;--r:#06a77d;--sn:#6c7ae0}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1015;--card:#171b22;--fg:#eef1f6;--mut:#98a1af;--grid:#2a303a;--night:rgba(120,150,230,.09);--day:#4a5361;--t:#ff6b6f;--d:#4cc26a;--f:#b784ee;--w:#5b97ff;--s:#9aa5b5;--p:#2cc3e0;--h:#f5a623;--r:#2fd1a0;--sn:#9aa6ff}}
+--bg:#eef1f7;--card:#e6ebf5;--btn:#fff;--bd:rgba(20,30,60,.10);--shadow:0 6px 24px rgba(40,60,120,.10);--glow:none;--accent:linear-gradient(135deg,#ff2e7e,#ff8a1f);
+--fg:#111827;--mut:#5b6577;--grid:rgba(20,30,60,.10);--daybg:#fffdf6;--nightbg:#c3cfe8;--day:#8794b0;--halo:rgba(255,255,255,.92);
+--t:#e11d48;--d:#16a34a;--f:#9333ea;--w:#2563eb;--s:#64748b;--p:#0891b2;--h:#d97706;--r:#059669;--sn:#6366f1}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#05070d;--card:#0b101c;--btn:#151d33;--bd:rgba(150,170,255,.14);--shadow:0 10px 40px rgba(122,60,255,.14);--glow:radial-gradient(100% 36% at 50% 0%,#2e1058 0%,rgba(5,7,13,0) 100%);--fg:#f2f5ff;--mut:#8f9bbb;--grid:rgba(165,190,255,.12);--daybg:#1d2a4a;--nightbg:#060912;--day:#6275a8;--halo:rgba(4,6,12,.92);--t:#ff4d6d;--d:#8cff4d;--f:#d27bff;--w:#4aa3ff;--s:#9db4d6;--p:#29d3ff;--h:#ffb02e;--r:#19e6b8;--sn:#b8a4ff}}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none}
+body{margin:0;background-color:var(--bg);background-image:var(--glow);background-repeat:no-repeat;color:var(--fg);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none}
 header{padding:14px 16px 6px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-h1{margin:0;font-size:22px;font-weight:700}
+h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.3px;background:var(--accent);-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block}
 .sub{color:var(--mut);font-size:13px;margin-top:2px}
 #st{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--grid);font-size:11px;margin-left:4px}
-button{font:inherit;font-size:13px;border:0;border-radius:99px;padding:6px 14px;background:var(--card);color:var(--fg);cursor:pointer}
+#st.ok{color:var(--d);background:rgba(76,220,120,.14)}#st.warn{color:var(--h);background:rgba(255,176,46,.14)}
+button{font:inherit;font-size:13px;border:1px solid var(--bd);border-radius:99px;padding:6px 14px;background:var(--btn);color:var(--fg);cursor:pointer}
 button:disabled{opacity:.5}
-.btns,.rng{display:flex;gap:6px}.rng{padding:0 16px 6px}.rng button.on{background:var(--fg);color:var(--bg)}
-.cw{display:flex;margin:0 12px;background:var(--card);border-radius:14px;overflow:hidden}
+.btns,.rng{display:flex;gap:6px}.rng{padding:0 16px 6px}.rng button.on{background:var(--accent);color:#fff;border-color:transparent;font-weight:700}
+.cw{display:flex;margin:6px 12px 0;background:var(--card);border:1px solid var(--bd);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
 .ax{flex:none;display:block}
 .scroll{flex:1;min-width:0;overflow:hidden}
 #svg{display:block;touch-action:pan-y;-webkit-touch-callout:none}
@@ -81,8 +84,15 @@ function fromNWS(g){
   if(a.length<6)throw {code:"empty"};
   return a;
 }
+function isDay(ms){
+  const d=new Date(ms),N=(ms-Date.UTC(d.getUTCFullYear(),0,0))/864e5,g=2*Math.PI/365*(N-1);
+  const eq=229.18*(.000075+.001868*Math.cos(g)-.032077*Math.sin(g)-.014615*Math.cos(2*g)-.040849*Math.sin(2*g));
+  const dc=.006918-.399912*Math.cos(g)+.070257*Math.sin(g)-.006758*Math.cos(2*g)+.000907*Math.sin(2*g)-.002697*Math.cos(3*g)+.00148*Math.sin(3*g);
+  const tst=d.getUTCHours()*60+d.getUTCMinutes()+eq+4*loc.lon,ha=(tst/4-180)*Math.PI/180,la=loc.lat*Math.PI/180;
+  return Math.asin(Math.sin(la)*Math.sin(dc)+Math.cos(la)*Math.cos(dc)*Math.cos(ha))>-.0145;
+}
 function setData(raw){
-  H=raw.map(o=>({...o,hr:o.time.getHours(),feels:o.feels!=null?o.feels:feelsF(o.t,o.wind),rh:o.rh===null?rhF(o.t,o.dew):o.rh}));
+  H=raw.map(o=>({...o,hr:o.time.getHours(),day:isDay(o.time.getTime()+18e5),feels:o.feels!=null?o.feels:feelsF(o.t,o.wind),rh:o.rh===null?rhF(o.t,o.dew):o.rh}));
   N=H.length;sel=Math.min(sel,N-1);document.getElementById("hrs").textContent=N;
   const mn=Math.floor(Math.min(...H.map(h=>Math.min(h.t,h.dew,h.feels)))/5)*5-5,mx=Math.ceil(Math.max(...H.map(h=>h.t)))+4;
   const tmax=Math.ceil(mx/5)*5,gmax=Math.max(10,Math.ceil(Math.max(...H.map(h=>h.gust))/10)*10);
@@ -103,7 +113,10 @@ const X=i=>L+i*STEP+STEP/2;
 function draw(){
   W=L+N*STEP+R;
   const g=[],a=[],iv=STEP>=40?1:STEP>=20?3:STEP>=10?6:STEP>=5?12:24,bw=Math.max(1,STEP*.72);
-  H.forEach((h,i)=>{if(h.hr<7||h.hr>=18)panels.forEach(p=>g.push(`<rect x="${L+i*STEP}" y="${p.y}" width="${STEP}" height="${p.h}" fill="${C('--night')}"/>`))});
+  const V=[];
+  const runs=[];let rs=-1;H.forEach((h,i)=>{if(!h.day&&rs<0)rs=i;if(rs>=0&&(h.day||i===N-1)){runs.push([rs,h.day?i:i+1]);rs=-1}});
+  panels.forEach(p=>{g.push(`<rect x="${L}" y="${p.y}" width="${N*STEP}" height="${p.h}" fill="${C('--daybg')}"/>`);
+    runs.forEach(([a,b])=>g.push(`<rect x="${L+a*STEP}" y="${p.y}" width="${(b-a)*STEP}" height="${p.h}" fill="${C('--nightbg')}"/>`))});
   panels.forEach(p=>{
     const Y=v=>p.y+p.h-(v-p.min)/(p.max-p.min)*p.h;
     p.ticks.forEach(v=>{g.push(`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${C('--grid')}"/>`);
@@ -116,10 +129,20 @@ function draw(){
       g.push(`<path d="M${X(0)},${Y(0)} L${pts} L${X(N-1)},${Y(0)}Z" fill="${C(c)}" fill-opacity=".28"/><path d="M${pts}" fill="none" stroke="${C(c)}" stroke-width="2"/>`)}
     if(p.bars){const [k,c]=p.bars;H.forEach((h,i)=>{if(h[k]>0){const bh=Math.max(1.5,p.y+p.h-Y(h[k]));g.push(`<rect x="${X(i)-bw/2}" y="${p.y+p.h-bh}" width="${bw}" height="${bh}" rx="${bw>6?2:0}" fill="${C(c)}" fill-opacity=".8"/>`)}})}
     (p.lines||[]).forEach(([k,c,m])=>g.push(`<path d="M${H.map((h,i)=>`${X(i)},${Y(h[k])}`).join(" L")}" fill="none" stroke="${C(c)}" stroke-width="2.2" stroke-linejoin="round" ${m?'stroke-dasharray="4 3" opacity=".8"':''}/>`));
+    const ser=p.lines||[p.area||p.bars];
+    H.forEach((h,i)=>{
+      if(h.hr%iv)return;
+      const x=X(i),tx=clamp(x,L+10,W-R-10);let prev=-99;
+      ser.filter(([k])=>!((k==="qpf"||k==="snow")&&!(h[k]>0))).map(([k,c])=>({k,c,dy:Y(h[k])})).sort((a,b)=>a.dy-b.dy).forEach(o=>{
+        const col=C(o.c),ty=Math.max(o.dy-6,prev+11,p.y+9);prev=ty;
+        if(!p.bars)V.push(`<circle cx="${x}" cy="${o.dy}" r="2.3" fill="${col}" stroke="${C('--halo')}" stroke-width="1"/>`);
+        V.push(`<text x="${tx}" y="${ty}" text-anchor="middle" style="font:700 10px -apple-system,sans-serif;fill:${col};stroke:${C('--halo')};stroke-width:3px;paint-order:stroke;stroke-linejoin:round">${FM2[o.k](h[o.k])}</text>`)});
+    });
   });
   H.forEach((h,i)=>{
     if(h.hr===0)g.push(`<line x1="${X(i)}" x2="${X(i)}" y1="${TOP-4}" y2="${HT-4}" stroke="${C('--day')}" stroke-width="1.4"/>`);
     if(h.hr===0||(i===0&&(24-h.hr)>=6))g.push(`<text x="${X(i)+3}" y="12" style="font-weight:700;fill:${C('--fg')}">${h.time.toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"})}</text>`)});
+  g.push(`<g id="vals">${V.join("")}</g>`);
   g.push(`<line id="cx" y1="${TOP-4}" y2="${HT-4}" stroke="${C('--fg')}" stroke-width="1.5" stroke-dasharray="3 3" style="display:none"/><g id="pk"></g>`);
   svg.setAttribute("width",W);svg.setAttribute("height",HT);svg.setAttribute("viewBox",`0 0 ${W} ${HT}`);svg.innerHTML=g.join("");
   ax.setAttribute("width",AXW);ax.setAttribute("height",HT);ax.innerHTML=a.join("");
@@ -128,9 +151,12 @@ function draw(){
 function placeTitles(){const x=sc.scrollLeft+6;svg.querySelectorAll(".ttl").forEach(t=>t.setAttribute("x",x))}
 const pct=v=>Math.round(v)+"%",deg=v=>Math.round(v)+"°";
 const FMT={t:deg,dew:deg,feels:deg,wind:(v,h)=>Math.round(v)+" mph "+dirs[Math.round(h.wd/22.5)%16],gust:v=>"G "+Math.round(v),sky:pct,pr:pct,rh:pct,qpf:v=>num(v)+" in",snow:v=>num(v)+" in"};
+const sh=v=>num(v).replace(/^0\./,"."),rd=v=>Math.round(v);
+const FM2={t:deg,dew:deg,feels:deg,wind:rd,gust:rd,sky:rd,pr:rd,rh:rd,qpf:sh,snow:sh};
 let scrubbing=false;
 function mark(){
-  const cx=document.getElementById("cx"),pk=document.getElementById("pk");if(!cx)return;
+  const cx=document.getElementById("cx"),pk=document.getElementById("pk"),vs=document.getElementById("vals");if(!cx)return;
+  if(vs)vs.style.display=scrubbing?"none":"";
   if(!scrubbing){cx.style.display="none";pk.innerHTML="";return}
   const h=H[sel],x=X(sel),vl=sc.scrollLeft,flip=x-vl>sc.clientWidth*.58,anc=flip?"end":"start",dx=flip?-9:9,out=[];
   cx.style.display="";cx.setAttribute("x1",x);cx.setAttribute("x2",x);
@@ -139,8 +165,8 @@ function mark(){
     const pts=(p.lines||[p.area||p.bars]).map(([k,c])=>({k,c,dy:Y(h[k]),ty:clamp(Y(h[k]),p.y+8,p.y+p.h-3),txt:FMT[k](h[k],h)})).sort((a,b)=>a.ty-b.ty);
     for(let i=1;i<pts.length;i++)if(pts[i].ty<pts[i-1].ty+13)pts[i].ty=pts[i-1].ty+13;
     pts.forEach(o=>{const col=C(o.c);
-      out.push(`<circle cx="${x}" cy="${o.dy}" r="4" fill="${col}" stroke="${C('--card')}" stroke-width="2"/>`);
-      out.push(`<text x="${x+dx}" y="${o.ty+4}" text-anchor="${anc}" style="font:700 12px -apple-system,sans-serif;fill:${col};stroke:${C('--card')};stroke-width:3.5px;paint-order:stroke;stroke-linejoin:round">${o.txt}</text>`)});
+      out.push(`<circle cx="${x}" cy="${o.dy}" r="4" fill="${col}" stroke="${C('--halo')}" stroke-width="2"/>`);
+      out.push(`<text x="${x+dx}" y="${o.ty+4}" text-anchor="${anc}" style="font:700 12px -apple-system,sans-serif;fill:${col};stroke:${C('--halo')};stroke-width:3.5px;paint-order:stroke;stroke-linejoin:round">${o.txt}</text>`)});
   });
   const tl=h.time.toLocaleString([],{weekday:"short",hour:"numeric"}),bx=clamp(x,vl+40,vl+sc.clientWidth-40);
   out.push(`<rect x="${bx-40}" y="1" width="80" height="17" rx="8.5" fill="${C('--fg')}"/><text x="${bx}" y="13" text-anchor="middle" style="font-weight:700;fill:${C('--bg')}">${tl}</text>`);
@@ -168,7 +194,7 @@ svg.addEventListener("pointerdown",e=>{
   if(ptrs.size===2){clearTimeout(timer);scrubbing=false;mark();mode="pinch";const [d,mx]=dist();pinch={d,step:STEP,hrs:(sc.scrollLeft+mx-sc.getBoundingClientRect().left-L)/STEP}}
   else if(ptrs.size===1){base(e);
     if(e.pointerType==="mouse")mode="pan";
-    else{mode="wait";timer=setTimeout(()=>{if(mode==="wait"){mode="scrub";scrubbing=true;pick([...ptrs.values()][0])}},HOLD)}}
+    else{mode="wait";timer=setTimeout(()=>{if(mode==="wait"){mode="scrub";scrubbing=true;buzz();pick([...ptrs.values()][0])}},HOLD)}}
 });
 svg.addEventListener("pointermove",e=>{
   if(!ptrs.has(e.pointerId)){if(e.pointerType==="mouse"){scrubbing=true;pick(e)}return}
@@ -203,7 +229,7 @@ document.getElementById("rng").addEventListener("click",e=>{
 });
 /* data loading */
 const st=document.getElementById("st"),rf=document.getElementById("rf");
-const status=t=>{st.textContent=t};
+const status=t=>{st.textContent=t;st.className=/^Live/.test(t)?"ok":/^Loading/.test(t)?"":"warn"};
 let busy=false,all=[],loc=null;
 try{loc=JSON.parse(localStorage.getItem("loc"))}catch(e){}
 if(!loc)loc={lat:43.209,lon:-77.693,name:"Greece, NY"};
@@ -232,9 +258,32 @@ document.getElementById("loc").addEventListener("click",()=>{
   navigator.geolocation.getCurrentPosition(p=>{loc={lat:p.coords.latitude,lon:p.coords.longitude,name:"My location",auto:true};saveLoc();live()},
     ()=>status("Location permission denied"),{timeout:10000});
 });
-(()=>{const c=document.createElement("canvas");c.width=c.height=180;const x=c.getContext("2d");x.fillStyle="#1d4ed8";x.fillRect(0,0,180,180);
-  x.font="110px serif";x.textAlign="center";x.textBaseline="middle";x.fillText("🌤️",90,98);
-  const l=document.createElement("link");l.rel="apple-touch-icon";l.href=c.toDataURL("image/png");document.head.appendChild(l)})();
+(()=>{
+  const S=180,mk=()=>{const c=document.createElement("canvas");c.width=c.height=S;return c},c=mk(),x=c.getContext("2d"),hz=118;
+  let g=x.createLinearGradient(0,0,0,S);[[0,"#10002b"],[.42,"#6a1b9a"],[.68,"#ff2e93"],[.88,"#ff8a3d"],[1,"#ffd166"]].forEach(a=>g.addColorStop(...a));
+  x.fillStyle=g;x.fillRect(0,0,S,S);
+  x.fillStyle="#fff";x.globalAlpha=.8;[[20,16,1.2],[58,28,.9],[142,20,1.3],[164,52,.9],[112,12,.8],[34,60,.8]].forEach(([a,b,r])=>{x.beginPath();x.arc(a,b,r,0,7);x.fill()});x.globalAlpha=1;
+  const s=mk(),y=s.getContext("2d");g=y.createLinearGradient(0,52,0,140);[[0,"#fff27a"],[.55,"#ff9a3c"],[1,"#ff2e93"]].forEach(a=>g.addColorStop(...a));
+  y.fillStyle=g;y.beginPath();y.arc(90,96,44,0,7);y.fill();y.globalCompositeOperation="destination-out";
+  for(let i=0;i<5;i++)y.fillRect(0,88+i*7.5,S,1.4+i*1.3);
+  x.shadowColor="#ff2e93";x.shadowBlur=24;x.drawImage(s,0,0);x.shadowBlur=0;
+  g=x.createLinearGradient(0,hz,0,S);g.addColorStop(0,"#1c0640");g.addColorStop(1,"#05010d");x.fillStyle=g;x.fillRect(0,hz,S,S-hz);
+  x.fillStyle="#0b0120";[[124,26],[134,12],[142,34],[154,20],[164,30],[172,16]].forEach(([a,h])=>x.fillRect(a,hz-h,11,h));
+  x.strokeStyle="rgba(255,46,147,.7)";x.lineWidth=1;
+  for(let i=-8;i<=8;i++){x.beginPath();x.moveTo(90,hz);x.lineTo(90+i*28,S);x.stroke()}
+  x.strokeStyle="rgba(44,245,255,.55)";for(let i=1;i<6;i++){const yy=hz+Math.pow(i/6,1.8)*(S-hz);x.beginPath();x.moveTo(0,yy);x.lineTo(S,yy);x.stroke()}
+  x.shadowColor="#2cf5ff";x.shadowBlur=8;x.fillStyle="#2cf5ff";x.fillRect(0,hz-.5,S,1.6);
+  x.strokeStyle="#2cf5ff";x.lineWidth=4;x.lineJoin=x.lineCap="round";x.beginPath();
+  [[12,164],[42,148],[66,158],[98,136],[128,150],[168,128]].forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.stroke();
+  x.fillStyle="#fff";x.beginPath();x.arc(168,128,4.5,0,7);x.fill();x.shadowBlur=0;
+  x.strokeStyle="#0b0120";x.lineWidth=4;x.beginPath();x.moveTo(26,hz);x.quadraticCurveTo(31,92,24,64);x.stroke();
+  x.lineWidth=3;[-2.9,-2.4,-1.9,-1.3,-.8,-.3].forEach(t=>{x.beginPath();x.moveTo(24,64);x.quadraticCurveTo(24+Math.cos(t)*16,64+Math.sin(t)*16-8,24+Math.cos(t)*32,64+Math.sin(t)*32+8);x.stroke()});
+  const l=document.createElement("link");l.rel="apple-touch-icon";l.href=c.toDataURL("image/png");document.head.appendChild(l);
+})();
+/* haptics: Android vibrates; iPhone gets a tap from a hidden iOS switch control (needs iOS 17.4+) */
+const hap=document.createElement("label");hap.setAttribute("aria-hidden","true");hap.style.cssText="position:fixed;left:-99px;top:-99px;opacity:0;pointer-events:none";
+const sw=document.createElement("input");sw.type="checkbox";sw.setAttribute("switch","");hap.append(sw);document.body.append(hap);
+function buzz(){try{if(navigator.vibrate&&navigator.vibrate(15))return}catch(e){}try{hap.click()}catch(e){}}
 document.getElementById("place").textContent=loc.name;
 setData(demo());status("Sample data");
 STEP=clamp((sc.clientWidth-L-R)/48,minStep(),64);draw();
