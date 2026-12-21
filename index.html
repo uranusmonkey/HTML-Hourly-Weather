@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Forecast">
-<meta name="build" content="2026-12-20.2">
+<meta name="build" content="2026-12-20.3">
 <meta name="theme-color" content="#05070d" media="(prefers-color-scheme: dark)">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
@@ -12,7 +12,7 @@
 --t:#e11d48;--d:#16a34a;--f:#9333ea;--w:#2563eb;--s:#64748b;--p:#0891b2;--h:#d97706;--r:#059669;--sn:#6366f1}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#05070d;--card:#0b101c;--btn:#151d33;--bd:rgba(150,170,255,.14);--shadow:0 10px 40px rgba(122,60,255,.14);--glow:radial-gradient(100% 36% at 50% 0%,#2e1058 0%,rgba(5,7,13,0) 100%);--fg:#f2f5ff;--mut:#8f9bbb;--grid:rgba(165,190,255,.12);--daybg:#1d2a4a;--nightbg:#060912;--day:#6275a8;--halo:rgba(4,6,12,.92);--t:#ff4d6d;--d:#8cff4d;--f:#d27bff;--w:#4aa3ff;--s:#9db4d6;--p:#29d3ff;--h:#ffb02e;--r:#19e6b8;--sn:#b8a4ff}}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background-color:var(--bg);background-image:var(--glow);background-repeat:no-repeat;color:var(--fg);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none}
+body{margin:0;background-color:var(--bg);color:var(--fg);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none}
 header{padding:14px 16px 6px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.3px;background:var(--accent);-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block}
 .sub{color:var(--mut);font-size:13px;margin-top:2px}
@@ -21,7 +21,7 @@ h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.3px;background:var(-
 button{font:inherit;font-size:13px;border:1px solid var(--bd);border-radius:99px;padding:6px 14px;background:var(--btn);color:var(--fg);cursor:pointer}
 button:disabled{opacity:.5}
 .btns{display:flex;gap:6px}#help{font-weight:700;min-width:36px}
-.cw{display:flex;margin:6px 12px 0;background:var(--card);border:1px solid var(--bd);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
+.cw{display:flex;margin:6px 12px 0;background:var(--card);border:1px solid var(--bd);border-radius:16px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.16)}
 .ax{flex:none;display:block}
 .scroll{flex:1;min-width:0;overflow:hidden}
 #svg{display:block;touch-action:pan-y;-webkit-touch-callout:none}
@@ -36,7 +36,7 @@ text{font:11px -apple-system,sans-serif;fill:var(--mut)}
 .al .bd{padding:0 12px 12px;font-size:13px;line-height:1.45;white-space:pre-wrap}
 .noal{font-size:12px;color:var(--mut);padding:0 4px 8px}
 .cap{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.8px;padding:0 4px 6px}
-.fc{background:var(--card);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.fc{background:var(--card);border:1px solid var(--bd);border-radius:16px;box-shadow:0 2px 8px rgba(0,0,0,.16);overflow:hidden}
 .fd{border-top:1px solid var(--bd)}.fd:first-child{border-top:0}
 .fd .ic{font-size:26px;width:34px;text-align:center}
 .fd .nm{font-weight:700;font-size:15px}.fd .st{font-size:13px;color:var(--mut)}
