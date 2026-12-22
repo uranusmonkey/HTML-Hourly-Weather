@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Forecast">
-<meta name="build" content="2026-12-22.3">
+<meta name="build" content="2026-12-22.4">
 <meta name="theme-color" content="#05070d" media="(prefers-color-scheme: dark)">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
@@ -274,7 +274,7 @@ function draw(){
   sunEvents().forEach(ev=>{
     const x=X(0)+(ev.ms-H[0].time.getTime())/36e5*STEP,col=ev.up?"#f5a623":"#ff6b4a";
     g.push(`<line x1="${x}" x2="${x}" y1="${TOP-18}" y2="${HT-4}" stroke="${col}" stroke-width="1.4" stroke-dasharray="3 3" opacity=".75"/>`);
-    if(STEP>=6)g.push(`<text x="${x+3}" y="33" style="font-size:11px;font-weight:700;fill:${col}">${ev.up?"rise":"set"} ${fmtHM(new Date(ev.ms))}</text>`);
+    if(STEP>=6)g.push(`<text x="${x+3}" y="33" style="font-size:11px;font-weight:700;fill:${col}">${ev.up?"Rise":"Set"} ${fmtHM(new Date(ev.ms))}</text>`);
   });
   panels.forEach(p=>{
     const Y=v=>p.y+p.h-(v-p.min)/(p.max-p.min)*p.h;
@@ -378,11 +378,21 @@ function zoomTo(ns,cx,hrs){
 }
 let raf=0,pend=null;
 const schedZoom=(ns,cx,hrs)=>{pend=[ns,cx,hrs];if(!raf)raf=requestAnimationFrame(()=>{raf=0;zoomTo(...pend)})};
-const ptrs=new Map();let pinch=null,mode="",timer=0,sx=0,sy=0,s0=0,lastX=0,lastT=0,vel=0,fling=0;
+const ptrs=new Map();let pinch=null,mode="",timer=0,sx=0,sy=0,s0=0,lastX=0,lastT=0,vel=0,fling=0,samples=[];
 const HOLD=260;
 const dist=()=>{const [a,b]=[...ptrs.values()];return [Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),(a.clientX+b.clientX)/2]};
-function flingGo(v){let last=performance.now();const f=t=>{const dt=Math.min(32,t-last);last=t;const b=sc.scrollLeft;sc.scrollLeft=b-v*dt;v*=Math.pow(.996,dt);if(Math.abs(v)>.03&&sc.scrollLeft!==b)fling=requestAnimationFrame(f)};fling=requestAnimationFrame(f)}
-const base=e=>{sx=lastX=e.clientX;sy=e.clientY;s0=sc.scrollLeft;lastT=e.timeStamp;vel=0};
+function flingGo(v){
+  cancelAnimationFrame(fling);
+  let last=0,pos=sc.scrollLeft;
+  const f=t=>{
+    const dt=last?Math.min(40,t-last):16,max=sc.scrollWidth-sc.clientWidth;last=t;
+    pos=clamp(pos-v*dt,0,Math.max(0,max));sc.scrollLeft=pos;
+    v*=Math.pow(.998,dt);
+    if(Math.abs(v)>.02&&pos>0&&pos<max)fling=requestAnimationFrame(f);
+  };
+  fling=requestAnimationFrame(f);
+}
+const base=e=>{sx=lastX=e.clientX;sy=e.clientY;s0=sc.scrollLeft;lastT=e.timeStamp;vel=0;samples=[{t:performance.now(),x:e.clientX}]};
 svg.addEventListener("pointerdown",e=>{
   cancelAnimationFrame(fling);svg.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,e);
   if(ptrs.size===2){clearTimeout(timer);scrubbing=false;mark();mode="pinch";const [d,mx]=dist();pinch={d,step:STEP,hrs:(sc.scrollLeft+mx-sc.getBoundingClientRect().left-L)/STEP}}
@@ -398,12 +408,15 @@ svg.addEventListener("pointermove",e=>{
     const dx=e.clientX-sx,dy=e.clientY-sy;
     if(Math.abs(dx)>8||Math.abs(dy)>8){clearTimeout(timer);mode=Math.abs(dx)>=Math.abs(dy)?"pan":"vscroll"}
   }
-  if(mode==="pan"){const dt=e.timeStamp-lastT;if(dt>0)vel=.7*vel+.3*((e.clientX-lastX)/dt);lastX=e.clientX;lastT=e.timeStamp;sc.scrollLeft=s0-(e.clientX-sx)}
+  if(mode==="pan"){const now=performance.now();samples.push({t:now,x:e.clientX});while(samples.length>2&&now-samples[0].t>100)samples.shift();sc.scrollLeft=s0-(e.clientX-sx)}
   else if(mode==="scrub")pick(e);
 });
 const endP=e=>{
   if(!ptrs.delete(e.pointerId))return;clearTimeout(timer);
-  if(mode==="pan"&&e.type==="pointerup"&&Math.abs(vel)>.1&&e.timeStamp-lastT<80)flingGo(vel);
+  if(mode==="pan"&&samples.length>1){
+    const a=samples[0],b=samples[samples.length-1],dt=b.t-a.t;
+    if(dt>8&&performance.now()-b.t<120){const v=clamp((b.x-a.x)/dt,-3,3);if(Math.abs(v)>.12)flingGo(v)}
+  }
   if(mode==="pinch"&&ptrs.size===1){mode="pan";base([...ptrs.values()][0]);pinch=null}
   else if(ptrs.size===0){if(e.pointerType!=="mouse"&&scrubbing){scrubbing=false;mark()}mode=""}
 };
