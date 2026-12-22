@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Forecast">
-<meta name="build" content="2026-12-21.3">
+<meta name="build" content="2026-12-21.5">
 <meta name="theme-color" content="#05070d" media="(prefers-color-scheme: dark)">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
@@ -51,6 +51,10 @@ text{font:11px -apple-system,sans-serif;fill:var(--mut)}
 .chk{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
 .ck{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:10px;background:var(--btn);border:1px solid var(--bd);font-size:14px}
 .ck input{width:18px;height:18px;margin:0;accent-color:var(--w)}.ck i{width:10px;height:10px;border-radius:50%;flex:none}
+.tipbar{display:flex;justify-content:center;padding:16px 0 24px}
+.panel .wide{display:block;width:100%;box-sizing:border-box;margin-top:10px;padding:12px;font-size:15px;text-align:center;border-radius:99px}
+.panel a.acc{background:var(--accent);color:#fff;font-weight:700;text-decoration:none}
+.panel p{font-size:14px;line-height:1.5;margin:12px 0 4px}
 .sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);display:flex;align-items:flex-end}.sheet[hidden]{display:none}
 .panel{width:100%;max-height:88vh;overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:20px 20px 0 0;padding:16px 16px calc(22px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
 .ph{display:flex;justify-content:space-between;align-items:center}.ph b{font-size:18px}
@@ -63,11 +67,19 @@ text{font:11px -apple-system,sans-serif;fill:var(--mut)}
 #mine{margin-top:10px}
 .themes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .th{padding:6px;border-radius:12px;font-size:12px}.th.on{outline:2px solid var(--fg)}
+.th span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .th i{display:block;position:relative;height:34px;border-radius:8px;margin-bottom:5px}.th u{position:absolute;left:6px;right:6px;bottom:5px;height:4px;border-radius:2px}
 </style></head><body>
 <header><div><h1 id="place">Greece, NY</h1><div class="sub"><span id="st" style="margin-left:0"></span></div></div><div class="btns"><button id="help" title="Tips" aria-label="Tips">?</button><button id="loc" title="Settings" aria-label="Settings">⚙️</button><button id="rf">Refresh</button></div></header>
 <div id="top"></div>
 <div class="cw"><svg class="ax" id="ax"></svg><div class="scroll" id="sc"><svg id="svg"></svg></div></div>
+<div class="tipbar"><button id="tipbtn">☕ Buy me a coffee</button></div>
+<div class="sheet" id="tsheet" hidden><div class="panel">
+<div class="ph"><b>☕ Tip jar</b><button id="tx">Close</button></div>
+<p>Enjoying the app? If it's useful to you, you can buy me a coffee with a tip on Venmo. It's completely optional, and the app stays free either way. Thank you!</p>
+<a class="wide acc" href="https://venmo.com/u/Zack-Weissman" target="_blank" rel="noopener noreferrer">Tip on Venmo</a>
+<button class="wide" id="copy">Copy @Zack-Weissman</button>
+</div></div>
 <div class="sheet" id="hsheet" hidden><div class="panel">
 <div class="ph"><b>Tips</b><button id="hx">Got it</button></div>
 <ul class="tips">
@@ -77,6 +89,7 @@ text{font:11px -apple-system,sans-serif;fill:var(--mut)}
 <li><b>Now.</b> The bright vertical line marks the current time and shows the current values.</li>
 <li><b>Alerts and forecast.</b> Active watches and warnings show at the top, followed by current conditions and a 3-day forecast. Tap an alert or a day (look for the arrow) to open it.</li>
 <li><b>Location and theme.</b> Tap the gear to enter a place, choose which data to show, or pick a theme. The app asks for your location when it opens (US only).</li>
+<li><b>Privacy.</b> Your settings stay on your device. To get your forecast, the app sends your coordinates to weather.gov, and place searches go to Open-Meteo. There are no accounts or tracking.</li>
 <li><b>Version.</b> <span id="ver"></span>. The app checks for a newer version each time you open it.</li>
 <li><b>Data.</b> Forecasts and alerts come from the National Weather Service (weather.gov) and reload each time you open or refresh.</li>
 </ul></div></div>
@@ -91,7 +104,7 @@ text{font:11px -apple-system,sans-serif;fill:var(--mut)}
 <div class="chk" id="chk"></div>
 <button id="showall" style="margin-top:8px">Show all</button>
 <h3>Theme</h3>
-<div class="themes" id="themes"></div>
+<div id="themes"></div>
 </div></div>
 <script>
 const L=4,R=6,TOP=28,TITLE=22,LBL=17,GAP=8,AXW=36;
@@ -401,7 +414,7 @@ async function live(retry){
       else status("weather.gov has no forecast for that spot (US only) · sample shown")}
     else if(c==="empty")status("weather.gov returned no hourly data · sample shown");
     else{status(c==="http"?"weather.gov error "+sc2+" · sample shown":"Couldn't reach weather.gov · sample shown");
-      if(!retry&&(c!=="http"||sc2>=500))setTimeout(()=>live(true),2000)}
+      if(!retry&&(c!=="http"||sc2>=500))setTimeout(()=>live(true),5000)}
   }finally{busy=false;rf.disabled=false;if(again){again=false;live()}}
 }
 rf.addEventListener("click",()=>live());
@@ -450,6 +463,24 @@ Object.assign(TH,{
  sky:gen("Sky",0,{bg:"#edf5ff",card:"#d9e8fb",btn:"#ffffff",day:"#fafdff",night:"#b9cfee",line:"#7d9bc4",fg:"#0f1f36",mut:"#566e8f",a1:"#1d6fe8",a2:"#35a0f0",glow:"",gl:"rgba(29,111,232,.12)"}),
  lavender:gen("Lavender",0,{bg:"#f4f0fd",card:"#e7dff8",btn:"#ffffff",day:"#fdfbff",night:"#cbbdee",line:"#9a86c8",fg:"#221638",mut:"#6e5d93",a1:"#7c3aed",a2:"#b455e0",glow:"",gl:"rgba(124,58,237,.12)"})
 });
+Object.assign(TH,{
+ synthwave:gen("Synthwave",1,{bg:"#0d0221",card:"#190535",btn:"#271050",day:"#3a1a7a",night:"#07011a",line:"#8a5cf0",fg:"#f4eaff",mut:"#b39ddb",a1:"#ff3cac",a2:"#7b61ff",glow:"#3a0a6e",gl:"rgba(255,60,172,.18)"}),
+ espresso:gen("Espresso",1,{bg:"#130e0b",card:"#1e1612",btn:"#2e231c",day:"#4a3628",night:"#0b0706",line:"#9a7b62",fg:"#f6ece4",mut:"#b9a090",a1:"#b86a2a",a2:"#dd9a55",glow:"#3b2616",gl:"rgba(184,106,42,.16)"}),
+ ruby:gen("Ruby",1,{bg:"#12060a",card:"#1e0a10",btn:"#2f1019",day:"#55182a",night:"#0a0306",line:"#b04a62",fg:"#ffeef1",mut:"#cf99a4",a1:"#d4163c",a2:"#f4617f",glow:"#4a0f1f",gl:"rgba(225,29,72,.18)"}),
+ plum:gen("Plum",1,{bg:"#170a1c",card:"#230f2b",btn:"#351a40",day:"#5a2a6e",night:"#0e0512",line:"#b06ac8",fg:"#fbeeff",mut:"#c9a0d8",a1:"#a21caf",a2:"#d946ef",glow:"#4a1a5e",gl:"rgba(192,38,211,.18)"}),
+ slate:gen("Slate",1,{bg:"#0f1720",card:"#172230",btn:"#213042",day:"#2f4560",night:"#0a1119",line:"#6b87a8",fg:"#eaf1f8",mut:"#93a8bf",a1:"#2f6fe0",a2:"#4a9ae8",glow:"#1d3550",gl:"rgba(59,130,246,.16)"}),
+ oled:gen("OLED",1,{bg:"#000000",card:"#0a0a0a",btn:"#1a1a1a",day:"#262626",night:"#000000",line:"#5a5a5a",fg:"#ffffff",mut:"#8a8a8a",a1:"#3b82f6",a2:"#8b5cf6",glow:"",gl:"rgba(255,255,255,.06)"}),
+ glacier:gen("Glacier",1,{bg:"#07121a",card:"#0c1d29",btn:"#142d3f",day:"#1f5a78",night:"#050e15",line:"#5fb4d8",fg:"#effbff",mut:"#8fc0d6",a1:"#0ea5e9",a2:"#22d3ee",glow:"#0f4560",gl:"rgba(56,189,248,.16)"}),
+ gruvbox:gen("Gruvbox",1,{bg:"#1d2021",card:"#282828",btn:"#3c3836",day:"#504945",night:"#141617",line:"#928374",fg:"#ebdbb2",mut:"#a89984",a1:"#d65d0e",a2:"#d79921",glow:"",gl:"rgba(214,93,14,.14)"}),
+ tokyo:gen("Tokyo",1,{bg:"#1a1b26",card:"#24283b",btn:"#2f3549",day:"#3b4261",night:"#13141c",line:"#7a88c8",fg:"#c0caf5",mut:"#8089b3",a1:"#5f87e7",a2:"#a07be0",glow:"#2a3060",gl:"rgba(122,162,247,.16)"}),
+ mocha:gen("Mocha",1,{bg:"#11111b",card:"#1e1e2e",btn:"#313244",day:"#3a3c58",night:"#0b0b13",line:"#7f849c",fg:"#cdd6f4",mut:"#a6adc8",a1:"#8b5cf6",a2:"#d46ec0",glow:"#2a2748",gl:"rgba(203,166,247,.16)"}),
+ solardark:gen("Solar Dark",1,{bg:"#002b36",card:"#073642",btn:"#0d4553",day:"#134f5e",night:"#001f27",line:"#586e75",fg:"#eee8d5",mut:"#93a1a1",a1:"#268bd2",a2:"#2aa198",glow:"",gl:"rgba(38,139,210,.14)"}),
+ paper:gen("Paper",0,{bg:"#f7f4ec",card:"#ebe6d8",btn:"#fffdf7",day:"#fffef9",night:"#d4cdb8",line:"#a39a80",fg:"#2a261c",mut:"#7a7360",a1:"#b45309",a2:"#d97706",glow:"",gl:"rgba(120,100,50,.12)"}),
+ citrus:gen("Citrus",0,{bg:"#fdf9e3",card:"#f3edc2",btn:"#ffffff",day:"#fffdee",night:"#ddd69a",line:"#b5ad5a",fg:"#2b2a10",mut:"#777535",a1:"#65a30d",a2:"#d9a406",glow:"",gl:"rgba(101,163,13,.12)"}),
+ lagoon:gen("Lagoon",0,{bg:"#e8f9f9",card:"#d0eeee",btn:"#ffffff",day:"#f7ffff",night:"#a8d8d8",line:"#6bb5b5",fg:"#0b2a2c",mut:"#4d7f82",a1:"#0d9488",a2:"#06b6d4",glow:"",gl:"rgba(13,148,136,.12)"}),
+ cotton:gen("Cotton",0,{bg:"#fff0fa",card:"#f9dcf0",btn:"#ffffff",day:"#fffafe",night:"#ebbfdc",line:"#d28ab8",fg:"#3a1230",mut:"#8d5a80",a1:"#ec4899",a2:"#a78bfa",glow:"",gl:"rgba(236,72,153,.12)"}),
+ solarized:gen("Solarized",0,{bg:"#fdf6e3",card:"#eee8d5",btn:"#fffdf5",day:"#fffbf0",night:"#d9d2bb",line:"#93a1a1",fg:"#073642",mut:"#657b83",a1:"#268bd2",a2:"#2aa198",glow:"",gl:"rgba(38,139,210,.12)"})
+});
 function applyTheme(){
   const k=TH[cfg.theme]?cfg.theme:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"),t=TH[k],r=document.documentElement;
   Object.entries(t.v).forEach(([a,b])=>r.style.setProperty(a,b));r.style.colorScheme=t.dark?"dark":"light";
@@ -458,14 +489,21 @@ function applyTheme(){
 }
 function renderThemes(){
   const box=document.getElementById("themes");box.textContent="";
-  [["auto","Auto"],...Object.entries(TH).map(([k,t])=>[k,t.n])].forEach(([k,n])=>{
-    const v=k==="auto"?{"--daybg":"#fffdf6","--nightbg":"#1d2a4a","--accent":TH.dark.v["--accent"]}:TH[k].v;
+  const mk=(k,n,v)=>{
     const b=document.createElement("button");b.className="th"+(cfg.theme===k?" on":"");
     const i=document.createElement("i");i.style.background=`linear-gradient(90deg,${v["--daybg"]} 50%,${v["--nightbg"]} 50%)`;
     const u=document.createElement("u");u.style.background=v["--accent"];i.append(u);
     const sp=document.createElement("span");sp.textContent=n;b.append(i,sp);
-    b.onclick=()=>{cfg.theme=k;saveCfg();applyTheme();renderThemes()};box.append(b);
-  });
+    b.onclick=()=>{cfg.theme=k;saveCfg();applyTheme();renderThemes()};return b;
+  };
+  const group=(label,items)=>{
+    const h=document.createElement("div");h.className="mut";h.textContent=label;h.style.margin="10px 0 6px";
+    const g=document.createElement("div");g.className="themes";items.forEach(x=>g.append(x));box.append(h,g);
+  };
+  const ent=Object.entries(TH);
+  group("Automatic",[mk("auto","Auto",{"--daybg":"#fffdf6","--nightbg":"#1d2a4a","--accent":TH.dark.v["--accent"]})]);
+  group("Dark",ent.filter(([,t])=>t.dark).map(([k,t])=>mk(k,t.n,t.v)));
+  group("Light",ent.filter(([,t])=>!t.dark).map(([k,t])=>mk(k,t.n,t.v)));
 }
 /* location search */
 async function geocode(q){
@@ -522,6 +560,15 @@ const hs=document.getElementById("hsheet");
 document.getElementById("help").addEventListener("click",()=>{hs.hidden=false});
 document.getElementById("hx").addEventListener("click",()=>{hs.hidden=true});
 hs.addEventListener("click",e=>{if(e.target===hs)hs.hidden=true});
+const ts=document.getElementById("tsheet");
+document.getElementById("tipbtn").addEventListener("click",()=>{ts.hidden=false});
+document.getElementById("tx").addEventListener("click",()=>{ts.hidden=true});
+ts.addEventListener("click",e=>{if(e.target===ts)ts.hidden=true});
+document.getElementById("copy").addEventListener("click",async e=>{
+  const b=e.currentTarget;
+  try{await navigator.clipboard.writeText("@Zack-Weissman");b.textContent="Copied!"}catch(err){b.textContent="Venmo: @Zack-Weissman"}
+  setTimeout(()=>{b.textContent="Copy @Zack-Weissman"},2500);
+});
 (()=>{
   const S=180,mk=()=>{const c=document.createElement("canvas");c.width=c.height=S;return c},c=mk(),x=c.getContext("2d"),hz=118;
   let g=x.createLinearGradient(0,0,0,S);[[0,"#10002b"],[.42,"#6a1b9a"],[.68,"#ff2e93"],[.88,"#ff8a3d"],[1,"#ffd166"]].forEach(a=>g.addColorStop(...a));
