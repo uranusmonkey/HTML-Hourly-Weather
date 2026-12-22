@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Forecast">
-<meta name="build" content="2026-12-21.2">
+<meta name="build" content="2026-12-21.3">
 <meta name="theme-color" content="#05070d" media="(prefers-color-scheme: dark)">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
@@ -221,7 +221,7 @@ function setData(raw){
   const tmax=Math.ceil(mx/5)*5,gmax=Math.max(10,Math.ceil(Math.max(...H.map(h=>h.gust))/10)*10);
   const qmax=Math.max(.1,Math.ceil(Math.max(...H.map(h=>h.qpf))*20)/20),smax=Math.max(1,Math.ceil(Math.max(...H.map(h=>h.snow))));
   panels=[
-   {title:[["Temp","--t","t"],["Dew point","--d","dew"],["Feels like","--f","feels"]],unit:"°F",h:190,min:mn,max:tmax,ticks:rng(mn,tmax,5),lines:[["t","--t"],["dew","--d"],["feels","--f"]]},
+   {title:[["Temp","--t","t"],["Dew point","--d","dew"],["Feels like","--f","feels"]],unit:"°F",h:190,min:mn,max:tmax,ticks:rng(mn,tmax,5),lines:[["dew","--d"],["feels","--f"],["t","--t"]]},
    {title:[["Wind","--w","wind"],["Gusts","--w","gust"]],unit:"mph",h:90,min:0,max:gmax,ticks:rng(0,gmax,10),lines:[["gust","--w",1],["wind","--w"]]},
    {title:[["Sky","--s","sky"],["Precip chance","--p","pr"],["Humidity","--h","rh"]],unit:"%",h:124,min:0,max:100,ticks:[0,50,100],area:["sky","--s"],lines:[["pr","--p"],["rh","--h"]]},
    {title:[["Liquid precip","--r","qpf"]],unit:"in / hr",h:64,min:0,max:qmax,ticks:[0,qmax/2,qmax],bars:["qpf","--r"]},
