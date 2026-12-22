@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Forecast">
-<meta name="build" content="2026-12-22.2">
+<meta name="build" content="2026-12-22.3">
 <meta name="theme-color" content="#05070d" media="(prefers-color-scheme: dark)">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
@@ -238,7 +238,7 @@ function renderCond(){
   items.forEach(([k,l,c])=>{
     const bar=k==="qpf"||k==="snow",v=bar?H[i0][k]:H[i0][k]*(1-f)+H[i1][k]*f;
     const txt=(k==="wind"||k==="gust")?Math.round(v)+" mph":FMT[k](v,H[i0]),lab=k==="wind"?"Wind "+dirs[Math.round(H[i0].wd/22.5)%16]:l;
-    const d=document.createElement("div");d.className="chip";d.style.setProperty("--c",k==="t"?tempColor(v):"var("+c+")");
+    const d=document.createElement("div");d.className="chip";d.style.setProperty("--c",k==="t"||k==="feels"?tempColor(v):"var("+c+")");
     const b=document.createElement("b");b.textContent=txt;const sp=document.createElement("span");sp.textContent=lab;d.append(b,sp);g.append(d);
   });
   box.append(g);
@@ -274,28 +274,28 @@ function draw(){
   sunEvents().forEach(ev=>{
     const x=X(0)+(ev.ms-H[0].time.getTime())/36e5*STEP,col=ev.up?"#f5a623":"#ff6b4a";
     g.push(`<line x1="${x}" x2="${x}" y1="${TOP-18}" y2="${HT-4}" stroke="${col}" stroke-width="1.4" stroke-dasharray="3 3" opacity=".75"/>`);
-    if(STEP>=5)g.push(`<text x="${x+3}" y="33" style="font-size:11px;font-weight:700;fill:${col}">${ev.up?"🌅":"🌇"} ${fmtHM(new Date(ev.ms))}</text>`);
+    if(STEP>=6)g.push(`<text x="${x+3}" y="33" style="font-size:11px;font-weight:700;fill:${col}">${ev.up?"rise":"set"} ${fmtHM(new Date(ev.ms))}</text>`);
   });
   panels.forEach(p=>{
     const Y=v=>p.y+p.h-(v-p.min)/(p.max-p.min)*p.h;
-    if(p.lines.some(l=>l[0]==="t"))g.push(`<defs><linearGradient id="tg" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${Y(p.min)}" y2="${Y(p.max)}">${tgStops(p.min,p.max)}</linearGradient></defs>`);
+    if(p.lines.some(l=>l[0]==="t"||l[0]==="feels"))g.push(`<defs><linearGradient id="tg" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${Y(p.min)}" y2="${Y(p.max)}">${tgStops(p.min,p.max)}</linearGradient></defs>`);
     p.ticks.forEach(v=>{g.push(`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${C('--grid')}"/>`);
       a.push(`<text x="${AXW-4}" y="${Y(v)+3}" text-anchor="end">${num(v)}</text>`)});
     H.forEach((h,i)=>{if(h.hr%iv===0){const x=X(i);
       g.push(`<line x1="${x}" x2="${x}" y1="${p.y}" y2="${p.y+p.h}" stroke="${C(h.hr===0?'--day':'--grid')}" stroke-width="${h.hr===0?1.4:1}"/>`);
       g.push(`<text x="${x}" y="${p.y+p.h+13}" text-anchor="middle" style="font-size:12px">${fmtH(h.hr)}</text>`)}});
-    g.push(`<text class="ttl" x="6" y="${p.y-6}">${p.title.map(([t,c,k],i)=>`${i?'<tspan style="fill:var(--mut);font-weight:400"> · </tspan>':''}<tspan style="fill:${k==="t"?tempColor(H[0].t):C(c)}">${t}</tspan>`).join("")}<tspan style="fill:var(--mut);font-weight:400"> (${p.unit})</tspan></text>`);
+    g.push(`<text class="ttl" x="6" y="${p.y-6}">${p.title.map(([t,c,k],i)=>`${i?'<tspan style="fill:var(--mut);font-weight:400"> · </tspan>':''}<tspan style="fill:${k==="t"||k==="feels"?tempColor(H[0][k]):C(c)}">${t}</tspan>`).join("")}<tspan style="fill:var(--mut);font-weight:400"> (${p.unit})</tspan></text>`);
     if(p.area){const [k,c]=p.area,pts=H.map((h,i)=>`${X(i)},${Y(h[k])}`).join(" L");
       g.push(`<path d="M${X(0)},${Y(0)} L${pts} L${X(N-1)},${Y(0)}Z" fill="${C(c)}" fill-opacity=".28"/><path d="M${pts}" fill="none" stroke="${C(c)}" stroke-width="2"/>`)}
     if(p.bars){const [k,c]=p.bars;H.forEach((h,i)=>{if(h[k]>0){const bh=Math.max(1.5,p.y+p.h-Y(h[k]));g.push(`<rect x="${X(i)-bw/2}" y="${p.y+p.h-bh}" width="${bw}" height="${bh}" rx="${bw>6?2:0}" fill="${C(c)}" fill-opacity=".8"/>`)}})}
-    (p.lines||[]).forEach(([k,c,m])=>g.push(`<path d="M${H.map((h,i)=>`${X(i)},${Y(h[k])}`).join(" L")}" fill="none" stroke="${k==="t"?"url(#tg)":C(c)}" stroke-width="${k==="t"?3:2.2}" stroke-linejoin="round" ${m?'stroke-dasharray="4 3" opacity=".8"':''}/>`));
+    (p.lines||[]).forEach(([k,c,m])=>g.push(`<path d="M${H.map((h,i)=>`${X(i)},${Y(h[k])}`).join(" L")}" fill="none" stroke="${k==="t"||k==="feels"?"url(#tg)":C(c)}" stroke-width="${k==="t"||k==="feels"?3:2.2}" ${k==="feels"?'stroke-dasharray="0.1 6" stroke-linecap="round"':""} stroke-linejoin="round" ${m?'stroke-dasharray="4 3" opacity=".8"':''}/>`));
     const ser=p.ser;
     H.forEach((h,i)=>{
       if(h.hr%iv)return;
       if(nowX!==null&&X(i)>nowX-30&&X(i)<nowX+70)return;
       const x=X(i),tx=clamp(x,L+10,W-R-10);let prev=-99;
       ser.filter(([k])=>!((k==="qpf"||k==="snow")&&!(h[k]>0))).map(([k,c])=>({k,c,dy:Y(h[k])})).sort((a,b)=>a.dy-b.dy).forEach(o=>{
-        const col=o.k==="t"?tempColor(h.t):C(o.c),ty=Math.max(o.dy-6,prev+11,p.y+9);prev=ty;
+        const col=o.k==="t"||o.k==="feels"?tempColor(h[o.k]):C(o.c),ty=Math.max(o.dy-6,prev+11,p.y+9);prev=ty;
         if(!(p.bars&&p.bars[0]===o.k))V.push(`<circle cx="${x}" cy="${o.dy}" r="2.3" fill="${col}" stroke="${C('--halo')}" stroke-width="1"/>`);
         V.push(`<text x="${tx}" y="${ty}" text-anchor="middle" style="font:700 10px -apple-system,sans-serif;fill:${col};stroke:${C('--halo')};stroke-width:3px;paint-order:stroke;stroke-linejoin:round">${FM2[o.k](h[o.k])}</text>`)});
     });
@@ -318,7 +318,7 @@ function draw(){
       const Y=v=>p.y+p.h-(v-p.min)/(p.max-p.min)*p.h;
       const pts=p.ser.map(([k,c])=>{const bar=k==="qpf"||k==="snow",v=bar?H[i0][k]:H[i0][k]*(1-f)+H[i1][k]*f;return {k,c,v,dy:Y(v),ty:clamp(Y(v),p.y+8,p.y+p.h-3),skip:bar&&!(v>0)}}).filter(o=>!o.skip).sort((a,b)=>a.ty-b.ty);
       for(let j=1;j<pts.length;j++)if(pts[j].ty<pts[j-1].ty+13)pts[j].ty=pts[j-1].ty+13;
-      pts.forEach(o=>{const col=o.k==="t"?tempColor(o.v!==undefined?o.v:h.t):C(o.c);
+      pts.forEach(o=>{const col=(o.k==="t"||o.k==="feels")?tempColor(o.v!==undefined?o.v:h[o.k]):C(o.c);
         NW.push(`<circle cx="${nowX}" cy="${o.dy}" r="4" fill="${col}" stroke="${C('--halo')}" stroke-width="2"/>`);
         NW.push(`<text x="${nowX+dx}" y="${o.ty+4}" text-anchor="${anc}" style="font:700 12px -apple-system,sans-serif;fill:${col};stroke:${C('--halo')};stroke-width:3.5px;paint-order:stroke;stroke-linejoin:round">${FMT[o.k](o.v,H[i0])}</text>`)});
     });
@@ -358,7 +358,7 @@ function mark(){
     const Y=v=>p.y+p.h-(v-p.min)/(p.max-p.min)*p.h;
     const pts=p.ser.map(([k,c])=>({k,c,dy:Y(h[k]),ty:clamp(Y(h[k]),p.y+8,p.y+p.h-3),txt:FMT[k](h[k],h)})).sort((a,b)=>a.ty-b.ty);
     for(let i=1;i<pts.length;i++)if(pts[i].ty<pts[i-1].ty+13)pts[i].ty=pts[i-1].ty+13;
-    pts.forEach(o=>{const col=o.k==="t"?tempColor(o.v!==undefined?o.v:h.t):C(o.c);
+    pts.forEach(o=>{const col=(o.k==="t"||o.k==="feels")?tempColor(o.v!==undefined?o.v:h[o.k]):C(o.c);
       out.push(`<circle cx="${x}" cy="${o.dy}" r="4" fill="${col}" stroke="${C('--halo')}" stroke-width="2"/>`);
       out.push(`<text x="${x+dx}" y="${o.ty+4}" text-anchor="${anc}" style="font:700 12px -apple-system,sans-serif;fill:${col};stroke:${C('--halo')};stroke-width:3.5px;paint-order:stroke;stroke-linejoin:round">${o.txt}</text>`)});
   });
@@ -586,7 +586,7 @@ function renderChecks(){
   SERS.forEach(([k,n,c])=>{
     const l=document.createElement("label");l.className="ck";
     const i=document.createElement("input");i.type="checkbox";i.checked=!cfg.hide[k];
-    const d=document.createElement("i");d.style.background=k==="t"?"linear-gradient(#ff3b4d,#45c4ff)":"var("+c+")";
+    const d=document.createElement("i");d.style.background=k==="t"||k==="feels"?"linear-gradient(#ff3b4d,#45c4ff)":"var("+c+")";
     const sp=document.createElement("span");sp.textContent=n;l.append(i,d,sp);
     i.onchange=()=>{if(i.checked)delete cfg.hide[k];else cfg.hide[k]=true;saveCfg();refresh()};
     box.append(l);
