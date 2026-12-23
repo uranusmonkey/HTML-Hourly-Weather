@@ -3,13 +3,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Forecast">
-<meta name="build" content="2026-12-22.6">
+<meta name="build" content="2026-12-22.7">
 <meta name="theme-color" content="#05070d" media="(prefers-color-scheme: dark)">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 --bg:#eef1f7;--card:#e6ebf5;--btn:#fff;--bd:rgba(20,30,60,.10);--shadow:0 6px 24px rgba(40,60,120,.10);--glow:none;--accent:linear-gradient(135deg,#ff2e7e,#ff8a1f);
 --fg:#111827;--mut:#5b6577;--grid:rgba(20,30,60,.10);--daybg:#fffdf6;--nightbg:#c3cfe8;--day:#8794b0;--halo:rgba(255,255,255,.92);
---t:#e11d48;--d:#16a34a;--f:#9333ea;--w:#2563eb;--s:#64748b;--p:#0891b2;--h:#d97706;--r:#059669;--sn:#6366f1}
+--t:#e11d48;--d:#16a34a;--f:#9333ea;--w:#2563eb;--s:#64748b;--p:#0891b2;--h:#d97706;--r:#059669;--sn:#6366f1;--g:#f59e0b}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#05070d;--card:#0b101c;--btn:#151d33;--bd:rgba(150,170,255,.14);--shadow:0 10px 40px rgba(122,60,255,.14);--glow:radial-gradient(100% 36% at 50% 0%,#2e1058 0%,rgba(5,7,13,0) 100%);--fg:#f2f5ff;--mut:#8f9bbb;--grid:rgba(165,190,255,.12);--daybg:#1d2a4a;--nightbg:#060912;--day:#6275a8;--halo:rgba(4,6,12,.92);--t:#ff4d6d;--d:#8cff4d;--f:#d27bff;--w:#4aa3ff;--s:#9db4d6;--p:#29d3ff;--h:#ffb02e;--r:#19e6b8;--sn:#b8a4ff}}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background-color:var(--bg);color:var(--fg);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none}
@@ -22,7 +22,7 @@ button{font:inherit;font-size:13px;border:1px solid var(--bd);border-radius:99px
 button:disabled{opacity:.5}
 .btns{display:flex;gap:6px}#help{font-weight:700;min-width:36px}
 .cw{display:flex;margin:0 12px;background:var(--card);border:1px solid var(--bd);border-radius:16px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.16)}
-.ax{flex:none;display:block}
+.ax{flex:none;display:block;width:36px}
 .scroll{flex:1;min-width:0;overflow:hidden}
 #svg{display:block;touch-action:pan-y;-webkit-touch-callout:none}
 text{font:11px -apple-system,sans-serif;fill:var(--mut)}
@@ -264,7 +264,7 @@ function renderCond(){
   const box=document.getElementById("cond");if(!box)return;box.textContent="";
   if(!all.length||!H.length)return;
   const hid=cfg.hide||{},nowI=clamp((Date.now()-H[0].time.getTime())/36e5,0,N-1),i0=Math.min(Math.floor(nowI),N-1),i1=Math.min(i0+1,N-1),f=nowI-i0;
-  const items=[["t","Temp","--t"],["feels","Feels like","--f"],["dew","Dew point","--d"],["wind","Wind","--w"],["gust","Gusts","--w"],["sky","Sky cover","--s"],["pr","Precip chance","--p"],["rh","Humidity","--h"],["qpf","Liquid","--r"],["snow","Snow","--sn"]].filter(([k])=>!hid[k]);
+  const items=[["t","Temp","--t"],["feels","Feels like","--f"],["dew","Dew point","--d"],["wind","Wind","--w"],["gust","Gusts","--g"],["sky","Sky cover","--s"],["pr","Precip chance","--p"],["rh","Humidity","--h"],["qpf","Liquid","--r"],["snow","Snow","--sn"]].filter(([k])=>!hid[k]);
   if(!items.length)return;
   const cap=document.createElement("div");cap.className="cap";cap.textContent="Current conditions";box.append(cap);
   const g=document.createElement("div");g.className="chips";
@@ -284,7 +284,7 @@ function setData(raw){
   const qmax=Math.max(.1,Math.ceil(Math.max(...H.map(h=>h.qpf))*20)/20),smax=Math.max(1,Math.ceil(Math.max(...H.map(h=>h.snow))));
   panels=[
    {title:[["Temp","--t","t"],["Dew point","--d","dew"],["Feels like","--f","feels"]],unit:"°F",h:190,min:mn,max:tmax,ticks:rng(mn,tmax,5),lines:[["dew","--d"],["feels","--f"],["t","--t"]]},
-   {title:[["Wind","--w","wind"],["Gusts","--w","gust"]],unit:"mph",h:90,min:0,max:gmax,ticks:rng(0,gmax,10),lines:[["gust","--w",1],["wind","--w"]]},
+   {title:[["Wind","--w","wind"],["Gusts","--g","gust"]],unit:"mph",h:90,min:0,max:gmax,ticks:rng(0,gmax,10),lines:[["gust","--g",1],["wind","--w"]]},
    {title:[["Sky","--s","sky"],["Precip chance","--p","pr"],["Humidity","--h","rh"]],unit:"%",h:124,min:0,max:100,ticks:[0,50,100],area:["sky","--s"],lines:[["pr","--p"],["rh","--h"]]},
    {title:[["Liquid precip","--r","qpf"]],unit:"in / hr",h:64,min:0,max:qmax,ticks:[0,qmax/2,qmax],bars:["qpf","--r"]},
    {title:[["Snow","--sn","snow"]],unit:"in / hr",h:64,min:0,max:smax,ticks:[0,smax/2,smax],bars:["snow","--sn"]}
@@ -508,7 +508,7 @@ async function live(retry){
     fc=f.status==="fulfilled"?(f.value.properties.periods||[]):[];
     alertsState=al.status==="fulfilled"?"ok":"fail";alerts=alertsState==="ok"?al.value.features.map(x=>x.properties):[];
     const first=topKey!==key;topKey=key;lastLive=Date.now();setState("ready");
-    if(!zoomSet){STEP=clamp((sc.clientWidth-30-R)/48,Math.max(2,(sc.clientWidth-L-R)/all.length),64);zoomSet=true}
+    if(!zoomSet){const cw=sc.clientWidth>120?sc.clientWidth:innerWidth-24-AXW;STEP=clamp((cw-30-R)/48,Math.max(2,(sc.clientWidth-L-R)/all.length),64);zoomSet=true}
     show();if(first)goNow();renderTop();
     status("Live · weather.gov · "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+note);
   }catch(e){
@@ -591,9 +591,27 @@ Object.assign(TH,{
  cotton:gen("Cotton",0,{bg:"#fff0fa",card:"#f9dcf0",btn:"#ffffff",day:"#fffafe",night:"#ebbfdc",line:"#d28ab8",fg:"#3a1230",mut:"#8d5a80",a1:"#ec4899",a2:"#a78bfa",glow:"",gl:"rgba(236,72,153,.12)"}),
  solarized:gen("Solarized",0,{bg:"#fdf6e3",card:"#eee8d5",btn:"#fffdf5",day:"#fffbf0",night:"#d9d2bb",line:"#93a1a1",fg:"#073642",mut:"#657b83",a1:"#268bd2",a2:"#2aa198",glow:"",gl:"rgba(38,139,210,.12)"})
 });
+const lab=h=>{
+  const [r,g,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(c=>c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4));
+  const x=(r*.4124+g*.3576+b*.1805)/.95047,y=r*.2126+g*.7152+b*.0722,z=(r*.0193+g*.1192+b*.9505)/1.08883,f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;
+  return [116*f(y)-16,500*(f(x)-f(y)),200*(f(y)-f(z))];
+};
+const dE=(a,b)=>{const p=lab(a),q=lab(b);return Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])};
+const pickColor=(cands,avoid,bgs)=>{let best=cands[0],bs=-1;cands.forEach(c=>{const sc=Math.min(...avoid.map(a=>dE(c,a)),...bgs.map(b=>dE(c,b)));if(sc>bs){bs=sc;best=c}});return best};
+const DEWC=["#e879f9","#d946ef","#c084fc","#a78bfa","#8b5cf6","#7c3aed","#f472b6","#ec4899","#db2777","#be185d","#a21caf","#ff7ad9"];
+const ALLC=["#f59e0b","#fbbf24","#facc15","#a3e635","#4ade80","#34d399","#2dd4bf","#22d3ee","#38bdf8","#60a5fa","#818cf8","#a78bfa","#e879f9","#f472b6","#fb7185","#f87171","#fb923c","#65a30d","#0d9488","#0284c7","#7c3aed","#db2777","#ea580c","#ca8a04"];
+function tuneColors(base){
+  const v={...base},bgs=[v["--daybg"],v["--nightbg"]],grad=[];
+  for(let T=-10;T<=100;T+=5)grad.push(tempColor(T));
+  v["--d"]=pickColor(DEWC,grad,bgs);
+  v["--g"]=pickColor(ALLC,[v["--w"]],bgs);
+  const sep=(k,avoid)=>{if(Math.min(...avoid.map(a=>dE(v[k],a)))<32)v[k]=pickColor(ALLC,avoid,bgs)};
+  sep("--p",[v["--s"]]);sep("--h",[v["--s"],v["--p"]]);
+  return v;
+}
 function applyTheme(){
   const k=TH[cfg.theme]?cfg.theme:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"),t=TH[k],r=document.documentElement;
-  Object.entries(t.v).forEach(([a,b])=>r.style.setProperty(a,b));r.style.colorScheme=t.dark?"dark":"light";
+  Object.entries(tuneColors(t.v)).forEach(([a,b])=>r.style.setProperty(a,b));r.style.colorScheme=t.dark?"dark":"light";
   document.querySelectorAll('meta[name="theme-color"]').forEach(m=>{m.removeAttribute("media");m.content=t.v["--bg"]});
   if(H.length)draw();
 }
@@ -635,7 +653,7 @@ function pickPlace(pl){
   cfg.recent=[pl,...(cfg.recent||[]).filter(r=>r.short!==pl.short)].slice(0,5);
   saveCfg();saveLoc();sheet.hidden=true;live();
 }
-const SERS=[["t","Temperature","--t"],["dew","Dew point","--d"],["feels","Feels like","--f"],["wind","Wind","--w"],["gust","Gusts","--w"],["sky","Sky cover","--s"],["pr","Precip chance","--p"],["rh","Humidity","--h"],["qpf","Liquid precip","--r"],["snow","Snow","--sn"]];
+const SERS=[["t","Temperature","--t"],["dew","Dew point","--d"],["feels","Feels like","--f"],["wind","Wind","--w"],["gust","Gusts","--g"],["sky","Sky cover","--s"],["pr","Precip chance","--p"],["rh","Humidity","--h"],["qpf","Liquid precip","--r"],["snow","Snow","--sn"]];
 const refresh=()=>{if(all.length){setData(all);renderCond()}};
 function renderChecks(){
   const box=document.getElementById("chk");box.textContent="";
