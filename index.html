@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Forecast">
-<meta name="build" content="2026-12-23.1">
+<meta name="build" content="2026-12-23.2">
 <meta name="theme-color" content="#05070d" media="(prefers-color-scheme: dark)">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
@@ -64,6 +64,14 @@ body:not([data-st="ready"]) #top,body:not([data-st="ready"]) #hcap,body:not([dat
 @keyframes sh{0%{background-position:-300px 0}100%{background-position:300px 0}}
 .sk{background:linear-gradient(90deg,var(--card) 0%,var(--btn) 50%,var(--card) 100%);background-size:600px 100%;animation:sh 1.3s linear infinite;border-radius:10px;border:1px solid var(--bd)}
 @media (prefers-reduced-motion:reduce){.sk{animation:none}}
+#tour[hidden]{display:none}
+.tdim{position:fixed;inset:0;z-index:40;touch-action:none}.tdim.on{background:rgba(0,0,0,.64)}
+.tspot{position:fixed;z-index:41;border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,.64);outline:2px solid rgba(255,255,255,.9);pointer-events:none;transition:left .25s,top .25s,width .25s,height .25s}
+.tcard{position:fixed;left:12px;right:12px;max-width:420px;margin:0 auto;z-index:42;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:16px;padding:16px 16px 12px;box-shadow:0 10px 36px rgba(0,0,0,.45)}
+.tcard .tn{font-size:12px;color:var(--mut);margin-bottom:4px}.tcard b{font-size:17px}.tcard p{font-size:14px;line-height:1.5;margin:6px 0 0}
+.tbtns{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+.tlink{background:none;border:0;color:var(--mut);padding:8px 4px}
+#tnext{padding:9px 22px}
 .sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);display:flex;align-items:flex-end}.sheet[hidden]{display:none}
 .panel{width:100%;max-height:88vh;overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:20px 20px 0 0;padding:16px 16px calc(22px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
 .ph{display:flex;justify-content:space-between;align-items:center}.ph b{font-size:18px}
@@ -104,7 +112,8 @@ body:not([data-st="ready"]) #top,body:not([data-st="ready"]) #hcap,body:not([dat
 <li><b>Privacy.</b> Your settings stay on your device. To get your forecast, the app sends your coordinates to weather.gov, and place searches go to Open-Meteo. There are no accounts or tracking.</li>
 <li><b>Version.</b> <span id="ver"></span>. The app checks for a newer version each time you open it.</li>
 <li><b>Data.</b> Forecasts and alerts come from the National Weather Service (weather.gov) and reload each time you open or refresh.</li>
-</ul></div></div>
+</ul>
+<button class="wide" id="replay">Replay the tour</button></div></div>
 <div class="sheet" id="sheet" hidden><div class="panel">
 <div class="ph"><b>Settings</b><button id="x">Done</button></div>
 <h3>Location</h3>
@@ -118,6 +127,9 @@ body:not([data-st="ready"]) #top,body:not([data-st="ready"]) #hcap,body:not([dat
 <h3>Theme</h3>
 <div id="themes"></div>
 </div></div>
+<div id="tour" hidden><div class="tdim" id="tdim"></div><div class="tspot" id="tspot"></div>
+<div class="tcard" id="tcard"><div class="tn" id="tn"></div><b id="tt"></b><p id="tx"></p>
+<div class="tbtns"><button class="tlink" id="tskip">Skip tour</button><span><button id="tprev">Back</button> <button class="acc" id="tnext">Next</button></span></div></div></div>
 <script>
 const L=4,R=6,TOP=40,TITLE=22,LBL=17,GAP=8,AXW=36;
 let STEP=22;
@@ -469,6 +481,7 @@ function setState(k,msg){
   else{b1.textContent="Try again";b1.onclick=()=>live();b2.textContent="Choose a different location";b2.onclick=openSheet}
 }
 let busy=false,again=false,note="",lastLive=0,zoomSet=false,all=[],loc=null;
+const firstRun=(()=>{try{return !localStorage.getItem("loc")&&!localStorage.getItem("cfg")&&!localStorage.getItem("tour")}catch(e){return false}})();
 try{loc=JSON.parse(localStorage.getItem("loc"))}catch(e){}
 const saveLoc=()=>{try{localStorage.setItem("loc",JSON.stringify(loc))}catch(e){}};
 let cfg={theme:"auto",mode:"auto",recent:[],hide:{dew:true,rh:true},hv:2};try{Object.assign(cfg,JSON.parse(localStorage.getItem("cfg")))}catch(e){}
@@ -498,6 +511,7 @@ async function live(retry){
     const first=topKey!==key;topKey=key;lastLive=Date.now();setState("ready");
     if(!zoomSet){const cw=sc.clientWidth>120?sc.clientWidth:innerWidth-24-AXW;STEP=clamp((cw-L-R)/48,Math.max(2,(sc.clientWidth-L-R)/all.length),64);zoomSet=true}
     show();if(first)sc.scrollLeft=0;renderTop();
+    if(firstRun&&!tourShown){tourShown=true;setTimeout(startTour,700)}
     status("Live · weather.gov · "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+note);
   }catch(e){
     const c=e&&e.code,sc2=e&&e.status,have=all.length>0;
@@ -684,6 +698,52 @@ document.getElementById("copy").addEventListener("click",async e=>{
   try{await navigator.clipboard.writeText("@Zack-Weissman");b.textContent="Copied!"}catch(err){b.textContent="Venmo: @Zack-Weissman"}
   setTimeout(()=>{b.textContent="Copy @Zack-Weissman"},2500);
 });
+/* guided tour */
+let tourOn=false,tourShown=false,tourSteps=[],tourI=0,tourT=0;
+const TOUR=[
+ {t:"Welcome",x:"Here's a quick tour of what's on this screen. It takes about 30 seconds."},
+ {t:"Weather alerts",x:"Active watches and warnings show up here. Tap one to read the full alert.",sel:"#top .al, #top .noal"},
+ {t:"Current conditions",x:"The latest values for the data on the graphs, all in one place.",sel:"#cond"},
+ {t:"3-day forecast",x:"Tap any day (look for the arrow) to open its full written forecast.",sel:"#top .fc"},
+ {t:"Hourly graphs",x:"Drag sideways to move through time. Press and hold, then drag to read exact values on the lines. Pinch with two fingers to zoom.",sel:".cw"},
+ {t:"Reading the graphs",x:"The bright line marks the current time. Orange and coral lines mark sunrise and sunset, and the shading shows day and night. Bars under rain and snow show the total for each wet period.",sel:".cw"},
+ {t:"Settings",x:"Choose a location, pick which data appears on the graphs, and change the theme.",sel:"#loc"},
+ {t:"Tips",x:"You can find these tips again here, along with the app version. You can replay this tour from there too.",sel:"#help"},
+ {t:"You're all set",x:"Enjoy the forecast! If the app is useful to you, there's a tip jar at the bottom of the page."}
+];
+function tourPlace(){
+  if(!tourOn)return;
+  const st=tourSteps[tourI],el=st.sel?document.querySelector(st.sel):null,sp=document.getElementById("tspot"),card=document.getElementById("tcard"),vh=innerHeight,ch=card.offsetHeight;
+  document.getElementById("tdim").classList.toggle("on",!el);
+  let top;
+  if(el){
+    const r=el.getBoundingClientRect(),pad=6;
+    Object.assign(sp.style,{display:"block",left:(r.left-pad)+"px",top:(r.top-pad)+"px",width:(r.width+2*pad)+"px",height:(r.height+2*pad)+"px"});
+    top=vh-r.bottom>ch+24?r.bottom+16:r.top>ch+24?r.top-ch-16:vh-ch-16;
+  }else{sp.style.display="none";top=(vh-ch)/2}
+  card.style.top=Math.min(Math.max(12,top),Math.max(12,vh-ch-12))+"px";
+}
+function showTour(){
+  const st=tourSteps[tourI],last=tourI===tourSteps.length-1;
+  document.getElementById("tn").textContent=(tourI+1)+" of "+tourSteps.length;
+  document.getElementById("tt").textContent=st.t;document.getElementById("tx").textContent=st.x;
+  document.getElementById("tprev").hidden=tourI===0;document.getElementById("tskip").hidden=last;
+  document.getElementById("tnext").textContent=tourI===0?"Start":last?"Done":"Next";
+  const el=st.sel?document.querySelector(st.sel):null;
+  if(el&&el.scrollIntoView){const r=el.getBoundingClientRect();el.scrollIntoView({block:r.height>innerHeight*.6?"start":"center",behavior:"smooth"})}
+  tourPlace();clearTimeout(tourT);tourT=setTimeout(tourPlace,450);
+}
+function startTour(){
+  if(tourOn||document.body.dataset.st!=="ready")return;
+  tourSteps=TOUR.filter(x=>!x.sel||document.querySelector(x.sel));tourI=0;tourOn=true;
+  document.getElementById("tour").hidden=false;showTour();
+}
+function endTour(){tourOn=false;document.getElementById("tour").hidden=true;try{localStorage.setItem("tour","1")}catch(e){}}
+document.getElementById("tnext").onclick=()=>{if(tourI>=tourSteps.length-1)endTour();else{tourI++;showTour()}};
+document.getElementById("tprev").onclick=()=>{if(tourI>0){tourI--;showTour()}};
+document.getElementById("tskip").onclick=endTour;
+addEventListener("resize",tourPlace);addEventListener("scroll",tourPlace,{passive:true});
+document.getElementById("replay").addEventListener("click",()=>{hs.hidden=true;startTour()});
 (()=>{
   const S=180,mk=()=>{const c=document.createElement("canvas");c.width=c.height=S;return c},c=mk(),x=c.getContext("2d"),hz=118;
   let g=x.createLinearGradient(0,0,0,S);[[0,"#10002b"],[.42,"#6a1b9a"],[.68,"#ff2e93"],[.88,"#ff8a3d"],[1,"#ffd166"]].forEach(a=>g.addColorStop(...a));
