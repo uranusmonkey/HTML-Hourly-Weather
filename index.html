@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Forecast">
-<meta name="build" content="2026-12-22.5">
+<meta name="build" content="2026-12-22.6">
 <meta name="theme-color" content="#05070d" media="(prefers-color-scheme: dark)">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
@@ -98,7 +98,7 @@ body:not([data-st="ready"]) #top,body:not([data-st="ready"]) #hcap,body:not([dat
 <li><b>Move through time.</b> Drag left or right on the graphs.</li>
 <li><b>Read exact values.</b> Press and hold on a graph, then drag. The values appear right on the lines.</li>
 <li><b>Zoom.</b> Pinch with two fingers to see more or less time. Moving two fingers together also slides the graphs.</li>
-<li><b>Now.</b> The bright vertical line marks the current time and shows the current values.</li>
+<li><b>Now.</b> The bright vertical line marks the current time and shows the current values. Scroll left to see the last 12 hours, measured at the nearest weather station.</li>
 <li><b>Alerts and forecast.</b> Active watches and warnings show at the top, followed by current conditions and a 3-day forecast. Tap an alert or a day (look for the arrow) to open it.</li>
 <li><b>Location and theme.</b> Tap the gear to enter a place, choose which data to show, or pick a theme. The app asks for your location when it opens (US only).</li>
 <li><b>Privacy.</b> Your settings stay on your device. To get your forecast, the app sends your coordinates to weather.gov, and place searches go to Open-Meteo. There are no accounts or tracking.</li>
@@ -141,6 +141,39 @@ function expand(prop,amt,conv){
   prop.values.forEach(v=>{if(v.value===null)return;const [st,d]=v.validTime.split("/"),h=Math.min(dur(d),200),t0=Math.floor(Date.parse(st)/36e5)*36e5,x=conv(v.value,c);
     for(let i=0;i<h;i++)o.set(t0+i*36e5,amt?x/h:x)});
   return o;
+}
+const SKYP={CLR:0,SKC:0,FEW:19,SCT:44,BKN:75,OVC:100,VV:100};
+function fromObs(feats){
+  const now=Math.floor(Date.now()/36e5)*36e5,start=now-12*36e5,best=new Map(),num=o=>o&&typeof o.value==="number"?o.value:null,cF=v=>v*1.8+32;
+  feats.forEach(f=>{
+    const p=f.properties,ts=Date.parse(p.timestamp);if(isNaN(ts))return;
+    const k=Math.round(ts/36e5)*36e5,t=num(p.temperature);if(k<start||k>=now||t===null)return;
+    const d=Math.abs(ts-k),b=best.get(k);if(b&&b.d<=d)return;
+    const ws=num(p.windSpeed),wg=num(p.windGust),dp=num(p.dewpoint),wc=num(p.windChill),hi=num(p.heatIndex),rh=num(p.relativeHumidity),pl=num(p.precipitationLastHour);
+    const wind=ws===null?0:ws/1.609344;
+    best.set(k,{d,row:{t:cF(t),feels:wc!==null?cF(wc):hi!==null?cF(hi):cF(t),dew:dp===null?cF(t)-8:cF(dp),wind,gust:wg===null?wind:Math.max(wind,wg/1.609344),wd:num(p.windDirection)??0,
+      sky:(p.cloudLayers||[]).reduce((m,l)=>Math.max(m,SKYP[l.amount]??0),0),pr:null,rh,qpf:pl===null?0:pl/25.4,snow:0,past:true}});
+  });
+  if(!best.size)return [];
+  const keys=[...best.keys()].sort((a,b)=>a-b);
+  if(keys[keys.length-1]<now-3*36e5)return [];
+  const rows=[];let prev=null;
+  for(let k=keys[0];k<now;k+=36e5){const r=best.get(k);if(r)prev=r.row;rows.push({...prev,time:new Date(k)})}
+  return rows;
+}
+async function fetchHist(){
+  if(!loc.obsUrl){const pt=await getJ(`${API}/points/${loc.lat.toFixed(4)},${loc.lon.toFixed(4)}`);loc.obsUrl=pt.properties.observationStations;saveLoc()}
+  let ids=loc.station?[loc.station]:[];
+  if(!ids.length)ids=((await getJ(loc.obsUrl)).features||[]).slice(0,3).map(f=>f.properties.stationIdentifier);
+  const iso=ms=>new Date(ms).toISOString().replace(/\.\d{3}Z$/,"Z"),end=Date.now();
+  for(const id of ids){
+    try{
+      const o=await getJ(`${API}/stations/${id}/observations?start=${iso(end-14*36e5)}&end=${iso(end)}&limit=100`),rows=fromObs(o.features||[]);
+      if(rows.length>=4){if(loc.station!==id){loc.station=id;saveLoc()}return rows}
+    }catch(e){}
+  }
+  if(loc.station){loc.station=null;saveLoc()}
+  return [];
 }
 function fromNWS(g){
   const p=g.properties,tf=(v,c)=>c?v*1.8+32:v,kmh=v=>v/1.609344,mm=v=>v/25.4,id=v=>v;
@@ -263,11 +296,12 @@ function setData(raw){
   HT=y-GAP-TITLE+4;draw();
 }
 const X=i=>L+i*STEP+STEP/2;
+const pathOf=(k,Y)=>{let d="",pen=false;H.forEach((h,i)=>{const v=h[k];if(v==null||isNaN(v)){pen=false;return}d+=(pen?" L":"M")+X(i)+","+Y(v);pen=true});return d};
 function draw(){
   W=L+N*STEP+R;
   const g=[],a=[],iv=STEP>=40?1:STEP>=20?3:STEP>=10?6:STEP>=5?12:24,bw=Math.max(1,STEP*.72);
   const nowI=(Date.now()-H[0].time.getTime())/36e5,nowX=(nowI>=0&&nowI<=N-1)?X(0)+nowI*STEP:null;
-  const V=[];
+  const V=[],TT=[];
   const runs=[];let rs=-1;H.forEach((h,i)=>{if(!h.day&&rs<0)rs=i;if(rs>=0&&(h.day||i===N-1)){runs.push([rs,h.day?i:i+1]);rs=-1}});
   panels.forEach(p=>{g.push(`<rect x="${L}" y="${p.y}" width="${N*STEP}" height="${p.h}" fill="${C('--daybg')}"/>`);
     runs.forEach(([a,b])=>g.push(`<rect x="${L+a*STEP}" y="${p.y}" width="${(b-a)*STEP}" height="${p.h}" fill="${C('--nightbg')}"/>`))});
@@ -284,17 +318,17 @@ function draw(){
     H.forEach((h,i)=>{if(h.hr%iv===0){const x=X(i);
       g.push(`<line x1="${x}" x2="${x}" y1="${p.y}" y2="${p.y+p.h}" stroke="${C(h.hr===0?'--day':'--grid')}" stroke-width="${h.hr===0?1.4:1}"/>`);
       g.push(`<text x="${x}" y="${p.y+p.h+13}" text-anchor="middle" style="font-size:12px">${fmtH(h.hr)}</text>`)}});
-    g.push(`<text class="ttl" x="6" y="${p.y-6}">${p.title.map(([t,c,k],i)=>`${i?'<tspan style="fill:var(--mut);font-weight:400"> · </tspan>':''}<tspan style="fill:${k==="t"||k==="feels"?tempColor(H[0][k]):C(c)}">${t}</tspan>`).join("")}<tspan style="fill:var(--mut);font-weight:400"> (${p.unit})</tspan></text>`);
+    TT.push(`<text class="ttl" x="6" y="${p.y-6}" style="paint-order:stroke;stroke:${C('--card')};stroke-width:5px;stroke-linejoin:round">${p.title.map(([t,c,k],i)=>`${i?'<tspan style="fill:var(--mut);font-weight:400"> · </tspan>':''}<tspan style="fill:${k==="t"||k==="feels"?tempColor(H[0][k]):C(c)}">${t}</tspan>`).join("")}<tspan style="fill:var(--mut);font-weight:400"> (${p.unit})</tspan></text>`);
     if(p.area){const [k,c]=p.area,pts=H.map((h,i)=>`${X(i)},${Y(h[k])}`).join(" L");
       g.push(`<path d="M${X(0)},${Y(0)} L${pts} L${X(N-1)},${Y(0)}Z" fill="${C(c)}" fill-opacity=".28"/><path d="M${pts}" fill="none" stroke="${C(c)}" stroke-width="2"/>`)}
     if(p.bars){const [k,c]=p.bars;H.forEach((h,i)=>{if(h[k]>0){const bh=Math.max(1.5,p.y+p.h-Y(h[k]));g.push(`<rect x="${X(i)-bw/2}" y="${p.y+p.h-bh}" width="${bw}" height="${bh}" rx="${bw>6?2:0}" fill="${C(c)}" fill-opacity=".8"/>`)}})}
-    (p.lines||[]).forEach(([k,c,m])=>g.push(`<path d="M${H.map((h,i)=>`${X(i)},${Y(h[k])}`).join(" L")}" fill="none" stroke="${k==="t"||k==="feels"?"url(#tg)":C(c)}" stroke-width="${k==="t"||k==="feels"?3:2.2}" ${k==="feels"?'stroke-dasharray="0.1 6" stroke-linecap="round"':""} stroke-linejoin="round" ${m?'stroke-dasharray="4 3" opacity=".8"':''}/>`));
+    (p.lines||[]).forEach(([k,c,m])=>g.push(`<path d="${pathOf(k,Y)}" fill="none" stroke="${k==="t"||k==="feels"?"url(#tg)":C(c)}" stroke-width="${k==="t"||k==="feels"?3:2.2}" ${k==="feels"?'stroke-dasharray="0.1 6" stroke-linecap="round"':""} stroke-linejoin="round" ${m?'stroke-dasharray="4 3" opacity=".8"':''}/>`));
     const ser=p.ser;
     H.forEach((h,i)=>{
       if(h.hr%iv)return;
       if(nowX!==null&&X(i)>nowX-30&&X(i)<nowX+70)return;
       const x=X(i),tx=clamp(x,L+10,W-R-10);let prev=-99;
-      ser.filter(([k])=>!((k==="qpf"||k==="snow")&&!(h[k]>0))).map(([k,c])=>({k,c,dy:Y(h[k])})).sort((a,b)=>a.dy-b.dy).forEach(o=>{
+      ser.filter(([k])=>h[k]!=null&&!((k==="qpf"||k==="snow")&&!(h[k]>0))).map(([k,c])=>({k,c,dy:Y(h[k])})).sort((a,b)=>a.dy-b.dy).forEach(o=>{
         const col=o.k==="t"||o.k==="feels"?tempColor(h[o.k]):C(o.c),ty=Math.max(o.dy-6,prev+11,p.y+9);prev=ty;
         if(!(p.bars&&p.bars[0]===o.k))V.push(`<circle cx="${x}" cy="${o.dy}" r="2.3" fill="${col}" stroke="${C('--halo')}" stroke-width="1"/>`);
         V.push(`<text x="${tx}" y="${ty}" text-anchor="middle" style="font:700 10px -apple-system,sans-serif;fill:${col};stroke:${C('--halo')};stroke-width:3px;paint-order:stroke;stroke-linejoin:round">${FM2[o.k](h[o.k])}</text>`)});
@@ -325,6 +359,7 @@ function draw(){
     NW.push(`<rect x="${px-24}" y="20" width="48" height="19" rx="9.5" fill="${acc}"/><text x="${px}" y="34" text-anchor="middle" style="font-weight:700;font-size:13px;fill:#fff">Now</text>`);
   }
   g.push(`<g id="nowl">${NL.join("")}</g>`);
+  g.push(TT.join(""));
   g.push(`<g id="vals">${V.join("")}</g>`);
   g.push(`<g id="nowg">${NW.join("")}</g>`);
   g.push(`<line id="cx" y1="${TOP-4}" y2="${HT-4}" stroke="${C('--fg')}" stroke-width="1.5" stroke-dasharray="3 3" style="display:none"/><g id="pk"></g>`);
@@ -357,7 +392,7 @@ function mark(){
   cx.style.display="";cx.setAttribute("x1",x);cx.setAttribute("x2",x);
   panels.forEach(p=>{
     const Y=v=>p.y+p.h-(v-p.min)/(p.max-p.min)*p.h;
-    const pts=p.ser.map(([k,c])=>({k,c,dy:Y(h[k]),ty:clamp(Y(h[k]),p.y+8,p.y+p.h-3),txt:FMT[k](h[k],h)})).sort((a,b)=>a.ty-b.ty);
+    const pts=p.ser.filter(([k])=>h[k]!=null).map(([k,c])=>({k,c,dy:Y(h[k]),ty:clamp(Y(h[k]),p.y+8,p.y+p.h-3),txt:FMT[k](h[k],h)})).sort((a,b)=>a.ty-b.ty);
     for(let i=1;i<pts.length;i++)if(pts[i].ty<pts[i-1].ty+13)pts[i].ty=pts[i-1].ty+13;
     pts.forEach(o=>{const col=(o.k==="t"||o.k==="feels")?tempColor(o.v!==undefined?o.v:h[o.k]):C(o.c);
       out.push(`<circle cx="${x}" cy="${o.dy}" r="4" fill="${col}" stroke="${C('--halo')}" stroke-width="2"/>`);
@@ -449,7 +484,13 @@ try{loc=JSON.parse(localStorage.getItem("loc"))}catch(e){}
 const saveLoc=()=>{try{localStorage.setItem("loc",JSON.stringify(loc))}catch(e){}};
 let cfg={theme:"auto",mode:"auto",recent:[],hide:{}};try{Object.assign(cfg,JSON.parse(localStorage.getItem("cfg")))}catch(e){}
 const saveCfg=()=>{try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}};
-const show=()=>{document.getElementById("place").textContent=loc.name;setData(all)};
+const show=()=>{
+  document.getElementById("place").textContent=loc.name;
+  const had=H.length,tl=had?H[0].time.getTime()+((sc.scrollLeft-L-STEP/2)/STEP)*36e5:0;
+  setData(all);
+  if(had)sc.scrollLeft=Math.max(0,L+STEP/2+((tl-H[0].time.getTime())/36e5)*STEP);
+};
+function goNow(){const i=(Date.now()-H[0].time.getTime())/36e5;sc.scrollLeft=Math.max(0,X(0)+i*STEP-30)}
 async function live(retry){
   if(!loc)return;
   if(busy){again=true;return}busy=true;rf.disabled=true;status("Loading live forecast…");
@@ -458,16 +499,17 @@ async function live(retry){
   try{
     if(!loc.grid||!loc.fc){
       const pt=await getJ(`${API}/points/${loc.lat.toFixed(4)},${loc.lon.toFixed(4)}`),pp=pt.properties,r=pp.relativeLocation&&pp.relativeLocation.properties;
-      loc.grid=pp.forecastGridData;loc.fc=pp.forecast;if(loc.auto&&r)loc.name=r.city+", "+r.state;saveLoc();
+      loc.grid=pp.forecastGridData;loc.fc=pp.forecast;loc.obsUrl=pp.observationStations;if(loc.auto&&r)loc.name=r.city+", "+r.state;saveLoc();
     }
-    const [g,f,al]=await Promise.allSettled([getJ(loc.grid),getJ(loc.fc),getJ(`${API}/alerts/active?point=${loc.lat.toFixed(4)},${loc.lon.toFixed(4)}`)]);
+    const [g,f,al,hi]=await Promise.allSettled([getJ(loc.grid),getJ(loc.fc),getJ(`${API}/alerts/active?point=${loc.lat.toFixed(4)},${loc.lon.toFixed(4)}`),fetchHist()]);
     if(g.status!=="fulfilled")throw g.reason;
-    all=fromNWS(g.value);
+    const fut=fromNWS(g.value),hist=hi.status==="fulfilled"?hi.value:[];
+    all=hist.length&&fut[0].time.getTime()-hist[hist.length-1].time.getTime()===36e5?[...hist,...fut]:fut;
     fc=f.status==="fulfilled"?(f.value.properties.periods||[]):[];
     alertsState=al.status==="fulfilled"?"ok":"fail";alerts=alertsState==="ok"?al.value.features.map(x=>x.properties):[];
     const first=topKey!==key;topKey=key;lastLive=Date.now();setState("ready");
-    if(!zoomSet){STEP=clamp((sc.clientWidth-L-R)/48,Math.max(2,(sc.clientWidth-L-R)/all.length),64);zoomSet=true}
-    show();if(first)sc.scrollLeft=0;renderTop();
+    if(!zoomSet){STEP=clamp((sc.clientWidth-30-R)/48,Math.max(2,(sc.clientWidth-L-R)/all.length),64);zoomSet=true}
+    show();if(first)goNow();renderTop();
     status("Live · weather.gov · "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+note);
   }catch(e){
     const c=e&&e.code,sc2=e&&e.status,have=all.length>0;
