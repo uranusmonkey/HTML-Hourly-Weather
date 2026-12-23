@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Forecast">
-<meta name="build" content="2026-12-22.7">
+<meta name="build" content="2026-12-22.8">
 <meta name="theme-color" content="#05070d" media="(prefers-color-scheme: dark)">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
@@ -340,7 +340,7 @@ function draw(){
   const starts=[];H.forEach((h,i)=>{if(i===0||h.hr===0)starts.push(i)});
   starts.forEach((i,k)=>{
     const st=i===0?L:X(i),en=k+1<starts.length?X(starts[k+1]):W;
-    g.push(`<text class="dl" data-s="${st}" data-e="${en}" x="${st+4}" y="15" style="font-weight:700;font-size:14px;fill:${C('--fg')}">${H[i].time.toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"})}</text>`);
+    g.push(`<text class="dl" data-s="${st}" data-e="${en}" data-short="${H[i].time.toLocaleDateString([],{weekday:"short"})}" x="${st+4}" y="15" style="font-weight:700;font-size:14px;fill:${C('--fg')}">${H[i].time.toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"})}</text>`);
   });
   const NW=[],NL=[];
   if(nowX!==null){
@@ -370,11 +370,19 @@ function draw(){
 function placeDays(){
   const sl=sc.scrollLeft;
   svg.querySelectorAll(".dl").forEach(t=>{
-    if(!t._w)t._w=(t.getComputedTextLength&&t.getComputedTextLength())||80;
-    const a=+t.dataset.s,b=+t.dataset.e;
-    if(b-a<t._w+12){t.style.display="none";return}
+    if(!t._f){
+      t._f=t.textContent;t._s=t.dataset.short;
+      const m=x=>{t.textContent=x;return (t.getComputedTextLength&&t.getComputedTextLength())||x.length*8};
+      t._wf=m(t._f);t._ws=m(t._s);t.textContent=t._f;
+    }
+    const a=+t.dataset.s,b=+t.dataset.e,seg=b-a;
+    let txt,w;
+    if(seg>=t._wf+12){txt=t._f;w=t._wf}
+    else if(seg>=t._ws+12){txt=t._s;w=t._ws}
+    else{t.style.display="none";return}
     t.style.display="";
-    t.setAttribute("x",Math.min(Math.max(a+4,sl+6),b-t._w-6));
+    if(t.textContent!==txt)t.textContent=txt;
+    t.setAttribute("x",Math.min(Math.max(a+4,sl+6),b-w-6));
   });
 }
 function placeTitles(){const x=sc.scrollLeft+6;svg.querySelectorAll(".ttl").forEach(t=>t.setAttribute("x",x))}
