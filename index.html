@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Forecast">
-<meta name="build" content="2026-12-23.4">
+<meta name="build" content="2026-12-23.5">
 <meta name="theme-color" content="#05070d" media="(prefers-color-scheme: dark)">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
@@ -115,18 +115,7 @@ body:not([data-st="ready"]) #top,body:not([data-st="ready"]) #hcap,body:not([dat
 </div></div>
 <div class="sheet" id="hsheet" hidden><div class="panel">
 <div class="ph"><b>Tips</b><button id="hx">Got it</button></div>
-<ul class="tips">
-<li><b>Move through time.</b> Drag left or right on the graphs.</li>
-<li><b>Read exact values.</b> Press and hold on a graph, then drag. The values appear right on the lines.</li>
-<li><b>Zoom.</b> Pinch with two fingers to see more or less time. Moving two fingers together also slides the graphs.</li>
-<li><b>Now.</b> The bright vertical line marks the current time and shows the current values.</li>
-<li><b>Alerts and forecast.</b> Active watches and warnings show at the top, followed by current conditions and a 3-day forecast. Tap an alert or a day (look for the arrow) to open it.</li>
-<li><b>Location and theme.</b> Tap the gear to enter a place, choose which data to show, or pick a theme. The app asks for your location when it opens (US only).</li>
-<li><b>Radar.</b> Below the graphs, a looping radar picture shows recent rain and snow from the nearest National Weather Service radar. Switch to National for the whole country.</li>
-<li><b>Privacy.</b> Your settings stay on your device. To get your forecast, the app sends your coordinates to weather.gov, and place searches go to Open-Meteo. Radar pictures load from radar.weather.gov. There are no accounts or tracking.</li>
-<li><b>Version.</b> <span id="ver"></span>. The app checks for a newer version each time you open it.</li>
-<li><b>Data.</b> Forecasts and alerts come from the National Weather Service (weather.gov) and reload each time you open or refresh.</li>
-</ul>
+<ul class="tips" id="tiplist"></ul>
 <button class="wide" id="replay">Replay the tour</button></div></div>
 <div class="sheet" id="sheet" hidden><div class="panel">
 <div class="ph"><b>Settings</b><button id="x">Done</button></div>
@@ -740,22 +729,42 @@ if("IntersectionObserver" in window)new IntersectionObserver(es=>{if(es[0].isInt
 else rSeen=true;
 /* guided tour */
 let tourOn=false,tourShown=false,tourSteps=[],tourI=0,tourT=0;
+const TIPS=[
+ {id:"move",h:"Move through time.",b:"Drag left or right on the graphs."},
+ {id:"read",h:"Read exact values.",b:"Press and hold on a graph, then drag. The values appear right on the lines."},
+ {id:"zoom",h:"Zoom.",b:"Pinch with two fingers to see more or less time. Moving two fingers together also slides the graphs."},
+ {id:"now",h:"Now.",b:"The bright vertical line marks the current time and shows the current values."},
+ {id:"temp",h:"Temperature.",b:"The solid line is the air temperature, colored from ice blue below freezing to red above 90°F. The dotted line is what it feels like. Dew point can be turned on in Settings."},
+ {id:"wind",h:"Wind.",b:"The solid line is the wind speed in mph, and the dashed line is gusts."},
+ {id:"sky",h:"Clouds and chance of precipitation.",b:"The shaded area is sky cover, and the line is the chance of precipitation. Humidity can be turned on in Settings."},
+ {id:"rain",h:"Rain and snow.",b:"Bars show the expected amount each hour. A horizontal bar across the top marks each wet period and shows its total, so you can see how much will fall."},
+ {id:"alerts",h:"Alerts and forecast.",b:"Active watches and warnings show at the top, followed by current conditions and a 3-day forecast. Tap an alert or a day (look for the arrow) to open it."},
+ {id:"radar",h:"Radar.",b:"Below the graphs, a looping radar picture shows recent rain and snow from the nearest National Weather Service radar. Switch to National for the whole country."},
+ {id:"settings",h:"Location and theme.",b:"Tap the gear to enter a place, choose which data to show, or pick a theme. The app asks for your location when it opens (US only)."},
+ {id:"privacy",h:"Privacy.",b:"Your settings stay on your device. To get your forecast, the app sends your coordinates to weather.gov, and place searches go to Open-Meteo. Radar pictures load from radar.weather.gov. There are no accounts or tracking."},
+ {id:"version",h:"Version.",b:()=>BUILD+". The app checks for a newer version each time you open it."},
+ {id:"data",h:"Data.",b:"Forecasts and alerts come from the National Weather Service (weather.gov) and reload each time you open or refresh."}
+];
+const tipOf=id=>TIPS.find(t=>t.id===id),tipText=t=>typeof t.b==="function"?t.b():t.b;
+function renderTips(){
+  const ul=document.getElementById("tiplist");ul.textContent="";
+  TIPS.forEach(t=>{const li=document.createElement("li"),b=document.createElement("b");b.textContent=t.h;li.append(b," "+tipText(t));ul.append(li)});
+}
 const TOUR=[
- {t:"Welcome",x:["This quick tour explains everything on the screen, from the weather alerts at the top to the radar at the bottom.","It takes about a minute. You can skip it at any time, and replay it later from the ? button."]},
- {t:"Weather alerts",x:["Active National Weather Service alerts for your location appear here, most serious first. Red is severe, orange is moderate and yellow is minor.","A Watch means conditions are right for the event to happen. A Warning means it is happening or about to. Tap an alert to read the full details and what to do.","When nothing is active, you'll see \"No active weather alerts\"."],sel:"#top .al, #top .noal"},
- {t:"Current conditions",x:["The latest values for each item on the graphs: temperature, feels like, wind and gusts, sky cover, chance of precipitation, and rain or snow amounts.","Temperature uses the same ice-blue-to-red color as its graph line. Dew point and humidity can be added in Settings."],sel:"#cond"},
- {t:"3-day forecast",x:["The written National Weather Service forecast for today and the next two days, with highs in red and lows in blue.","Tap a day (look for the arrow) to open its full forecast for the day and the night."],sel:"#top .fc"},
- {t:"Moving through time",x:["The graphs below show the forecast hour by hour on one shared timeline. Drag sideways to move through time, and a quick flick keeps gliding. The date label stays pinned at the left until the next day arrives.","Pinch with two fingers to see more or less time, from a few hours to the whole week. Moving two fingers together also slides the graphs. Labels adapt as you zoom."],sel:".cw"},
- {t:"Reading exact values",x:["Press and hold on any graph for a moment, then drag your finger along it. A marker with the exact value appears on every line, and the time shows at the top.","On supported iPhones you'll feel a small tap when it turns on. Lift your finger to go back to normal scrolling."],sel:".cw"},
- {t:"Temperature",x:["The solid line is the air temperature. Its color changes with the temperature: ice blue below freezing, green and yellow in the middle, and red above 90°F.","The dotted line is \"feels like\", which accounts for wind chill or heat index, using the same colors. Dew point can be turned on in Settings."],pk:["t","feels","dew"]},
- {t:"Wind",x:["The solid line is the sustained wind speed in mph. The dashed line is gusts, the strongest short bursts expected."],pk:["wind","gust"]},
- {t:"Clouds and chance of precipitation",x:["The shaded area is sky cover: how cloudy it will be, from clear at the bottom to overcast at the top.","The line is the chance of precipitation. Humidity can be added from Settings."],pk:["sky","pr","rh"]},
- {t:"Rain and snow",x:["Bars show how much liquid precipitation is expected each hour. Snow is counted by its water content here, and has its own graph in inches of snowfall below.","Whenever precipitation is expected, a horizontal bar across the top marks that wet period and shows the total, for example 0.35 in, so you can see at a glance how much will fall."],pk:["qpf","snow"]},
- {t:"Now, day and night",x:["The bright vertical line marks right now, with the current values beside it.","Darker shading is night. The orange and coral lines mark sunrise and sunset with their times; zoom in to read them."],sel:".cw"},
- {t:"Radar",x:["A looping radar picture from the nearest National Weather Service radar, covering about the last 30 minutes. Green, yellow and red show rain or snow getting heavier.","Switch to National to see the whole country, or tap Interactive radar to open the full map on weather.gov."],sel:"#radar"},
- {t:"Settings",x:["Search for any US city or ZIP code, or go back to your current location.","Choose which data appears on the graphs and in current conditions, show or hide the radar, and pick from dozens of color themes."],sel:"#loc"},
- {t:"Tips",x:["These tips, the privacy notes and the app version live here. You can replay this tour from the same popup."],sel:"#help"},
- {t:"You're all set",x:["That's everything! If the app is useful to you, there's a tip jar at the bottom of the page.","Enjoy the forecast."]}
+ {t:"Welcome",x:["This quick tour walks you through the screen. It takes about a minute, and you can skip it at any time."]},
+ {tip:"alerts",sel:"#top"},
+ {tip:"move",sel:".cw"},
+ {tip:"read",sel:".cw"},
+ {tip:"zoom",sel:".cw"},
+ {tip:"temp",pk:["t","feels","dew"]},
+ {tip:"wind",pk:["wind","gust"]},
+ {tip:"sky",pk:["sky","pr","rh"]},
+ {tip:"rain",pk:["qpf","snow"]},
+ {tip:"now",sel:".cw"},
+ {tip:"radar",sel:"#radar"},
+ {tip:"settings",sel:"#loc"},
+ {t:"Tips",x:["Find all of these tips again here, along with the privacy notes and the app version. You can replay this tour from the same popup."],sel:"#help"},
+ {t:"You're all set",x:["Enjoy the forecast! If the app is useful to you, there's a tip jar at the bottom of the page."]}
 ];
 function tourRect(st){
   if(st.pk){
@@ -781,8 +790,8 @@ function tourPlace(){
 function showTour(){
   const st=tourSteps[tourI],last=tourI===tourSteps.length-1,body=document.getElementById("tx");
   document.getElementById("tn").textContent=(tourI+1)+" of "+tourSteps.length;
-  document.getElementById("tt").textContent=st.t;
-  body.textContent="";(Array.isArray(st.x)?st.x:[st.x]).forEach(t=>{const p=document.createElement("p");p.textContent=t;body.append(p)});
+  document.getElementById("tt").textContent=st.tip?tipOf(st.tip).h.replace(/\.$/,""):st.t;
+  body.textContent="";(st.tip?[tipText(tipOf(st.tip))]:st.x).forEach(t=>{const p=document.createElement("p");p.textContent=t;body.append(p)});
   document.getElementById("tprev").hidden=tourI===0;document.getElementById("tskip").hidden=last;
   document.getElementById("tnext").textContent=tourI===0?"Start":last?"Done":"Next";
   const r=tourRect(st);
@@ -837,7 +846,7 @@ applyTheme();
 if(loc)live();else status("Finding your location…");
 autoLocate();
 const BUILD=document.querySelector('meta[name="build"]').content;
-document.getElementById("ver").textContent=BUILD;
+renderTips();
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+"?chk="+Date.now(),{cache:"no-store"});if(!r.ok)return;
