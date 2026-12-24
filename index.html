@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Forecast">
-<meta name="build" content="2026-12-23.2">
+<meta name="build" content="2026-12-23.3">
 <meta name="theme-color" content="#05070d" media="(prefers-color-scheme: dark)">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
@@ -58,12 +58,20 @@ text{font:11px -apple-system,sans-serif;fill:var(--mut)}
 #skel,#need{display:none;margin:0 12px 18px}
 body[data-st="loading"] #skel{display:block}
 body[data-st="need"] #need,body[data-st="error"] #need{display:block}
-body:not([data-st="ready"]) #top,body:not([data-st="ready"]) #hcap,body:not([data-st="ready"]) .cw{display:none}
+body:not([data-st="ready"]) #top,body:not([data-st="ready"]) #hcap,body:not([data-st="ready"]) .cw,body:not([data-st="ready"]) #radar{display:none}
 #need{padding:22px 18px;background:var(--card);border:1px solid var(--bd);border-radius:16px;text-align:center}
 #need h2{margin:0 0 8px;font-size:20px}#need p{color:var(--mut);font-size:14px;line-height:1.5;margin:0 0 8px}
 @keyframes sh{0%{background-position:-300px 0}100%{background-position:300px 0}}
 .sk{background:linear-gradient(90deg,var(--card) 0%,var(--btn) 50%,var(--card) 100%);background-size:600px 100%;animation:sh 1.3s linear infinite;border-radius:10px;border:1px solid var(--bd)}
 @media (prefers-reduced-motion:reduce){.sk{animation:none}}
+#radar{margin:18px 12px 0}
+.rcard{background:var(--card);border:1px solid var(--bd);border-radius:16px;box-shadow:0 2px 8px rgba(0,0,0,.16);overflow:hidden}
+.rtabs{display:flex;gap:6px;padding:10px 10px 0}.rtabs button{padding:6px 14px}.rtabs button.on{background:var(--accent);color:#fff;border-color:transparent;font-weight:700}
+.rbox{position:relative;margin:10px;border-radius:10px;overflow:hidden;min-height:200px;background:#1b2330}
+.rbox img{display:block;width:100%;height:auto}
+.rbox .rmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;color:#cbd5e1;font-size:14px}
+.rfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 12px 12px;font-size:12px;color:var(--mut)}.rfoot a{color:var(--fg);font-weight:700}
+.tbody{max-height:36vh;overflow:auto}
 #tour[hidden]{display:none}
 .tdim{position:fixed;inset:0;z-index:40;touch-action:none}.tdim.on{background:rgba(0,0,0,.64)}
 .tspot{position:fixed;z-index:41;border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,.64);outline:2px solid rgba(255,255,255,.9);pointer-events:none;transition:left .25s,top .25s,width .25s,height .25s}
@@ -93,6 +101,10 @@ body:not([data-st="ready"]) #top,body:not([data-st="ready"]) #hcap,body:not([dat
 <div id="top"></div>
 <div class="cap" id="hcap" style="margin:0 12px">Hourly forecast</div>
 <div class="cw"><svg class="ax" id="ax"></svg><div class="scroll" id="sc"><svg id="svg"></svg></div></div>
+<section id="radar"><div class="cap">Radar</div><div class="rcard">
+<div class="rtabs"><button class="on" data-v="local">Local</button><button data-v="nat">National</button></div>
+<div class="rbox sk" id="rbox"><img id="rimg" alt="Animated weather radar loop" decoding="async"><div class="rmsg" id="rmsg">Loading radar…</div></div>
+<div class="rfoot"><span id="rnote"></span><a href="https://radar.weather.gov/" target="_blank" rel="noopener noreferrer">Interactive radar ↗</a></div></div></section>
 <div class="tipbar"><button id="tipbtn">☕ Buy me a coffee</button></div>
 <div class="sheet" id="tsheet" hidden><div class="panel">
 <div class="ph"><b>☕ Tip jar</b><button id="tx">Close</button></div>
@@ -109,7 +121,8 @@ body:not([data-st="ready"]) #top,body:not([data-st="ready"]) #hcap,body:not([dat
 <li><b>Now.</b> The bright vertical line marks the current time and shows the current values.</li>
 <li><b>Alerts and forecast.</b> Active watches and warnings show at the top, followed by current conditions and a 3-day forecast. Tap an alert or a day (look for the arrow) to open it.</li>
 <li><b>Location and theme.</b> Tap the gear to enter a place, choose which data to show, or pick a theme. The app asks for your location when it opens (US only).</li>
-<li><b>Privacy.</b> Your settings stay on your device. To get your forecast, the app sends your coordinates to weather.gov, and place searches go to Open-Meteo. There are no accounts or tracking.</li>
+<li><b>Radar.</b> Below the graphs, a looping radar picture shows recent rain and snow from the nearest National Weather Service radar. Switch to National for the whole country.</li>
+<li><b>Privacy.</b> Your settings stay on your device. To get your forecast, the app sends your coordinates to weather.gov, and place searches go to Open-Meteo. Radar pictures load from radar.weather.gov. There are no accounts or tracking.</li>
 <li><b>Version.</b> <span id="ver"></span>. The app checks for a newer version each time you open it.</li>
 <li><b>Data.</b> Forecasts and alerts come from the National Weather Service (weather.gov) and reload each time you open or refresh.</li>
 </ul>
@@ -128,7 +141,7 @@ body:not([data-st="ready"]) #top,body:not([data-st="ready"]) #hcap,body:not([dat
 <div id="themes"></div>
 </div></div>
 <div id="tour" hidden><div class="tdim" id="tdim"></div><div class="tspot" id="tspot"></div>
-<div class="tcard" id="tcard"><div class="tn" id="tn"></div><b id="tt"></b><p id="tx"></p>
+<div class="tcard" id="tcard"><div class="tn" id="tn"></div><b id="tt"></b><div class="tbody" id="tx"></div>
 <div class="tbtns"><button class="tlink" id="tskip">Skip tour</button><span><button id="tprev">Back</button> <button class="acc" id="tnext">Next</button></span></div></div></div>
 <script>
 const L=4,R=6,TOP=40,TITLE=22,LBL=17,GAP=8,AXW=36;
@@ -499,9 +512,9 @@ async function live(retry){
   const key=loc.lat.toFixed(3)+","+loc.lon.toFixed(3);
   if(topKey!==key){fc=[];alerts=[];alertsState="";all=[];H=[];N=0;renderTop();setState("loading")}
   try{
-    if(!loc.grid||!loc.fc){
+    if(!loc.grid||!loc.fc||!loc.radar){
       const pt=await getJ(`${API}/points/${loc.lat.toFixed(4)},${loc.lon.toFixed(4)}`),pp=pt.properties,r=pp.relativeLocation&&pp.relativeLocation.properties;
-      loc.grid=pp.forecastGridData;loc.fc=pp.forecast;if(loc.auto&&r)loc.name=r.city+", "+r.state;saveLoc();
+      loc.grid=pp.forecastGridData;loc.fc=pp.forecast;loc.radar=pp.radarStation;if(loc.auto&&r)loc.name=r.city+", "+r.state;saveLoc();
     }
     const [g,f,al]=await Promise.allSettled([getJ(loc.grid),getJ(loc.fc),getJ(`${API}/alerts/active?point=${loc.lat.toFixed(4)},${loc.lon.toFixed(4)}`)]);
     if(g.status!=="fulfilled")throw g.reason;
@@ -510,7 +523,7 @@ async function live(retry){
     alertsState=al.status==="fulfilled"?"ok":"fail";alerts=alertsState==="ok"?al.value.features.map(x=>x.properties):[];
     const first=topKey!==key;topKey=key;lastLive=Date.now();setState("ready");
     if(!zoomSet){const cw=sc.clientWidth>120?sc.clientWidth:innerWidth-24-AXW;STEP=clamp((cw-L-R)/48,Math.max(2,(sc.clientWidth-L-R)/all.length),64);zoomSet=true}
-    show();if(first)sc.scrollLeft=0;renderTop();
+    show();if(first)sc.scrollLeft=0;renderTop();loadRadar();
     if(firstRun&&!tourShown){tourShown=true;setTimeout(startTour,700)}
     status("Live · weather.gov · "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+note);
   }catch(e){
@@ -666,8 +679,13 @@ function renderChecks(){
     i.onchange=()=>{if(i.checked)delete cfg.hide[k];else cfg.hide[k]=true;saveCfg();refresh()};
     box.append(l);
   });
+  const l=document.createElement("label");l.className="ck";
+  const i=document.createElement("input");i.type="checkbox";i.checked=!cfg.hideRadar;
+  const d=document.createElement("i");d.style.background="linear-gradient(#37d67a,#f2d13c,#e5484d)";
+  const sp=document.createElement("span");sp.textContent="Radar map";l.append(i,d,sp);
+  i.onchange=()=>{cfg.hideRadar=!i.checked;saveCfg();loadRadar(rSeen)};box.append(l);
 }
-document.getElementById("showall").addEventListener("click",()=>{cfg.hide={};saveCfg();renderChecks();refresh()});
+document.getElementById("showall").addEventListener("click",()=>{cfg.hide={};cfg.hideRadar=false;saveCfg();renderChecks();refresh();loadRadar(rSeen)});
 function openSheet(){
   sheet.hidden=false;qIn.value="";renderThemes();renderChecks();
   document.getElementById("cur").textContent=loc?"Showing "+loc.name+(cfg.mode==="auto"?" · following your location":" · custom location"):"No location chosen yet";
@@ -698,44 +716,81 @@ document.getElementById("copy").addEventListener("click",async e=>{
   try{await navigator.clipboard.writeText("@Zack-Weissman");b.textContent="Copied!"}catch(err){b.textContent="Venmo: @Zack-Weissman"}
   setTimeout(()=>{b.textContent="Copy @Zack-Weissman"},2500);
 });
+/* radar */
+let rView="local",rSeen=false,rLoaded=0;
+function loadRadar(force){
+  const sec=document.getElementById("radar");
+  if(cfg.hideRadar||!loc||!loc.radar){sec.style.display="none";return}
+  sec.style.display="";
+  document.getElementById("rnote").textContent=rView==="nat"?"Continental US · last ~30 min":loc.radar+" radar · last ~30 min";
+  if(!rSeen&&!force)return;
+  const img=document.getElementById("rimg"),box=document.getElementById("rbox"),msg=document.getElementById("rmsg"),t=Math.floor(Date.now()/3e5);
+  const url=rView==="nat"?`https://radar.weather.gov/ridge/standard/CONUS_loop.gif?t=${t}`:`https://radar.weather.gov/ridge/standard/${loc.radar}_loop.gif?t=${t}`;
+  if(img.getAttribute("src")===url&&img.complete&&img.naturalWidth)return;
+  box.classList.add("sk");msg.hidden=false;msg.textContent="Loading radar…";
+  img.onload=()=>{box.classList.remove("sk");msg.hidden=true;rLoaded=Date.now()};
+  img.onerror=()=>{box.classList.remove("sk");msg.hidden=false;msg.textContent="Radar isn't available right now. Try again in a few minutes."};
+  img.src=url;
+}
+document.querySelectorAll(".rtabs button").forEach(b=>b.addEventListener("click",()=>{
+  rView=b.dataset.v;document.querySelectorAll(".rtabs button").forEach(x=>x.classList.toggle("on",x===b));loadRadar(true);
+}));
+if("IntersectionObserver" in window)new IntersectionObserver(es=>{if(es[0].isIntersecting&&!rSeen){rSeen=true;loadRadar(true)}},{rootMargin:"400px"}).observe(document.getElementById("radar"));
+else rSeen=true;
 /* guided tour */
 let tourOn=false,tourShown=false,tourSteps=[],tourI=0,tourT=0;
 const TOUR=[
- {t:"Welcome",x:"Here's a quick tour of what's on this screen. It takes about 30 seconds."},
- {t:"Weather alerts",x:"Active watches and warnings show up here. Tap one to read the full alert.",sel:"#top .al, #top .noal"},
- {t:"Current conditions",x:"The latest values for the data on the graphs, all in one place.",sel:"#cond"},
- {t:"3-day forecast",x:"Tap any day (look for the arrow) to open its full written forecast.",sel:"#top .fc"},
- {t:"Hourly graphs",x:"Drag sideways to move through time. Press and hold, then drag to read exact values on the lines. Pinch with two fingers to zoom.",sel:".cw"},
- {t:"Reading the graphs",x:"The bright line marks the current time. Orange and coral lines mark sunrise and sunset, and the shading shows day and night. Bars under rain and snow show the total for each wet period.",sel:".cw"},
- {t:"Settings",x:"Choose a location, pick which data appears on the graphs, and change the theme.",sel:"#loc"},
- {t:"Tips",x:"You can find these tips again here, along with the app version. You can replay this tour from there too.",sel:"#help"},
- {t:"You're all set",x:"Enjoy the forecast! If the app is useful to you, there's a tip jar at the bottom of the page."}
+ {t:"Welcome",x:["This quick tour explains everything on the screen, from the weather alerts at the top to the radar at the bottom.","It takes about a minute. You can skip it at any time, and replay it later from the ? button."]},
+ {t:"Weather alerts",x:["Active National Weather Service alerts for your location appear here, most serious first. Red is severe, orange is moderate and yellow is minor.","A Watch means conditions are right for the event to happen. A Warning means it is happening or about to. Tap an alert to read the full details and what to do.","When nothing is active, you'll see \"No active weather alerts\"."],sel:"#top .al, #top .noal"},
+ {t:"Current conditions",x:["The latest values for each item on the graphs: temperature, feels like, wind and gusts, sky cover, chance of precipitation, and rain or snow amounts.","Temperature uses the same ice-blue-to-red color as its graph line. Dew point and humidity can be added in Settings."],sel:"#cond"},
+ {t:"3-day forecast",x:["The written National Weather Service forecast for today and the next two days, with highs in red and lows in blue.","Tap a day (look for the arrow) to open its full forecast for the day and the night."],sel:"#top .fc"},
+ {t:"Moving through time",x:["The graphs below show the forecast hour by hour on one shared timeline. Drag sideways to move through time, and a quick flick keeps gliding. The date label stays pinned at the left until the next day arrives.","Pinch with two fingers to see more or less time, from a few hours to the whole week. Moving two fingers together also slides the graphs. Labels adapt as you zoom."],sel:".cw"},
+ {t:"Reading exact values",x:["Press and hold on any graph for a moment, then drag your finger along it. A marker with the exact value appears on every line, and the time shows at the top.","On supported iPhones you'll feel a small tap when it turns on. Lift your finger to go back to normal scrolling."],sel:".cw"},
+ {t:"Temperature",x:["The solid line is the air temperature. Its color changes with the temperature: ice blue below freezing, green and yellow in the middle, and red above 90°F.","The dotted line is \"feels like\", which accounts for wind chill or heat index, using the same colors. Dew point can be turned on in Settings."],pk:["t","feels","dew"]},
+ {t:"Wind",x:["The solid line is the sustained wind speed in mph. The dashed line is gusts, the strongest short bursts expected."],pk:["wind","gust"]},
+ {t:"Clouds and chance of precipitation",x:["The shaded area is sky cover: how cloudy it will be, from clear at the bottom to overcast at the top.","The line is the chance of precipitation. Humidity can be added from Settings."],pk:["sky","pr","rh"]},
+ {t:"Rain and snow",x:["Bars show how much liquid precipitation is expected each hour. Snow is counted by its water content here, and has its own graph in inches of snowfall below.","Whenever precipitation is expected, a horizontal bar across the top marks that wet period and shows the total, for example 0.35 in, so you can see at a glance how much will fall."],pk:["qpf","snow"]},
+ {t:"Now, day and night",x:["The bright vertical line marks right now, with the current values beside it.","Darker shading is night. The orange and coral lines mark sunrise and sunset with their times; zoom in to read them."],sel:".cw"},
+ {t:"Radar",x:["A looping radar picture from the nearest National Weather Service radar, covering about the last 30 minutes. Green, yellow and red show rain or snow getting heavier.","Switch to National to see the whole country, or tap Interactive radar to open the full map on weather.gov."],sel:"#radar"},
+ {t:"Settings",x:["Search for any US city or ZIP code, or go back to your current location.","Choose which data appears on the graphs and in current conditions, show or hide the radar, and pick from dozens of color themes."],sel:"#loc"},
+ {t:"Tips",x:["These tips, the privacy notes and the app version live here. You can replay this tour from the same popup."],sel:"#help"},
+ {t:"You're all set",x:["That's everything! If the app is useful to you, there's a tip jar at the bottom of the page.","Enjoy the forecast."]}
 ];
+function tourRect(st){
+  if(st.pk){
+    const p=panels.find(q=>q.ser.some(([k])=>st.pk.includes(k)));if(!p)return null;
+    const r=svg.getBoundingClientRect(),c=document.querySelector(".cw").getBoundingClientRect();
+    return {left:c.left,width:c.width,top:r.top+p.y-26,height:p.h+48};
+  }
+  const el=st.sel?document.querySelector(st.sel):null;
+  return el?el.getBoundingClientRect():null;
+}
 function tourPlace(){
   if(!tourOn)return;
-  const st=tourSteps[tourI],el=st.sel?document.querySelector(st.sel):null,sp=document.getElementById("tspot"),card=document.getElementById("tcard"),vh=innerHeight,ch=card.offsetHeight;
-  document.getElementById("tdim").classList.toggle("on",!el);
+  const st=tourSteps[tourI],r=tourRect(st),sp=document.getElementById("tspot"),card=document.getElementById("tcard"),vh=innerHeight,ch=card.offsetHeight;
+  document.getElementById("tdim").classList.toggle("on",!r);
   let top;
-  if(el){
-    const r=el.getBoundingClientRect(),pad=6;
+  if(r){
+    const pad=6;
     Object.assign(sp.style,{display:"block",left:(r.left-pad)+"px",top:(r.top-pad)+"px",width:(r.width+2*pad)+"px",height:(r.height+2*pad)+"px"});
-    top=vh-r.bottom>ch+24?r.bottom+16:r.top>ch+24?r.top-ch-16:vh-ch-16;
+    top=vh-(r.top+r.height)>ch+24?r.top+r.height+16:r.top>ch+24?r.top-ch-16:vh-ch-16;
   }else{sp.style.display="none";top=(vh-ch)/2}
   card.style.top=Math.min(Math.max(12,top),Math.max(12,vh-ch-12))+"px";
 }
 function showTour(){
-  const st=tourSteps[tourI],last=tourI===tourSteps.length-1;
+  const st=tourSteps[tourI],last=tourI===tourSteps.length-1,body=document.getElementById("tx");
   document.getElementById("tn").textContent=(tourI+1)+" of "+tourSteps.length;
-  document.getElementById("tt").textContent=st.t;document.getElementById("tx").textContent=st.x;
+  document.getElementById("tt").textContent=st.t;
+  body.textContent="";(Array.isArray(st.x)?st.x:[st.x]).forEach(t=>{const p=document.createElement("p");p.textContent=t;body.append(p)});
   document.getElementById("tprev").hidden=tourI===0;document.getElementById("tskip").hidden=last;
   document.getElementById("tnext").textContent=tourI===0?"Start":last?"Done":"Next";
-  const el=st.sel?document.querySelector(st.sel):null;
-  if(el&&el.scrollIntoView){const r=el.getBoundingClientRect();el.scrollIntoView({block:r.height>innerHeight*.6?"start":"center",behavior:"smooth"})}
+  const r=tourRect(st);
+  if(r){try{const target=r.height>innerHeight*.5?70:Math.max(70,(innerHeight-r.height)/2-60);window.scrollBy({top:r.top-target,behavior:"smooth"})}catch(e){}}
   tourPlace();clearTimeout(tourT);tourT=setTimeout(tourPlace,450);
 }
 function startTour(){
   if(tourOn||document.body.dataset.st!=="ready")return;
-  tourSteps=TOUR.filter(x=>!x.sel||document.querySelector(x.sel));tourI=0;tourOn=true;
+  tourSteps=TOUR.filter(x=>{if(!x.sel&&!x.pk)return true;const r=tourRect(x);return r&&r.height>0});tourI=0;tourOn=true;
   document.getElementById("tour").hidden=false;showTour();
 }
 function endTour(){tourOn=false;document.getElementById("tour").hidden=true;try{localStorage.setItem("tour","1")}catch(e){}}
@@ -791,5 +846,5 @@ async function checkUpdate(){
 }
 checkUpdate();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){checkUpdate();if(Date.now()-lastLive>300000)live()}});
-setInterval(()=>{if(H.length&&!ptrs.size&&!scrubbing){draw();renderCond()}},60000);
+setInterval(()=>{if(H.length&&!ptrs.size&&!scrubbing){draw();renderCond()}if(rSeen&&Date.now()-rLoaded>3e5)loadRadar(true)},60000);
 </script></body></html>
