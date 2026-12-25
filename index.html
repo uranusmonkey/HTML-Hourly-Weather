@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Forecast">
-<meta name="build" content="2026-12-25.21">
+<meta name="build" content="2026-12-25.22">
 <meta name="theme-color" content="#05070d" media="(prefers-color-scheme: dark)">
 <style>
 :root{--k:1.2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
@@ -333,9 +333,10 @@ function renderCond(){
   const cap=document.createElement("div");cap.className="cap";cap.textContent="Current conditions";box.append(cap);
   const g=document.createElement("div");g.className="chips";
   items.forEach(([k,l,c])=>{
-    if(H[i0][k]==null||H[i1][k]==null)return;const bar=BAR(k);v=bar?H[i0][k]:H[i0][k]*(1-f)+H[i1][k]*f
+    if(H[i0][k]==null||H[i1][k]==null)return;
+    const v=BAR(k)?H[i0][k]:H[i0][k]*(1-f)+H[i1][k]*f;
     if((k==="qpf"&&v<.05)||(k==="snow"&&v<.05)||(k==="ice"&&v<.005)||((k==="pr"||k==="thun")&&Math.round(v)===0)||(k==="vis"&&v>=6))return;
-    const txt=(k==="wind"||k==="gust")?Math.round(v)+" mph":(k==="qpf"||k==="snow")?num(Math.round(v*10)/10)+" in":FMT[k](v,H[i0]),lab=k==="wind"?"Wind "+dirs[Math.round(H[i0].wd/22.5)%16]:l;
+    const txt=(k==="wind"||k==="gust")?Math.round(v)+" mph":(k==="qpf"||k==="snow")?num(Math.round(v*10)/10)+" in/hr":k==="ice"?num(v)+" in/hr":FMT[k](v,H[i0]),lab=k==="wind"?"Wind "+dirs[Math.round(H[i0].wd/22.5)%16]:l;
     const d=document.createElement("div");d.className="chip";d.style.setProperty("--c",k==="t"||k==="feels"?tempColor(v):"var("+c+")");
     const b=document.createElement("b");b.textContent=txt;const sp=document.createElement("span");sp.textContent=lab;d.append(b,sp);g.append(d);
   });
