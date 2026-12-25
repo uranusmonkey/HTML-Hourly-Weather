@@ -3,10 +3,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Forecast">
-<meta name="build" content="2026-12-25.4">
+<meta name="build" content="2026-12-25.6">
 <meta name="theme-color" content="#05070d" media="(prefers-color-scheme: dark)">
 <style>
-:root{--k:1;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+:root{--k:1.2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 --bg:#eef1f7;--card:#e6ebf5;--btn:#fff;--bd:rgba(20,30,60,.10);--shadow:0 6px 24px rgba(40,60,120,.10);--glow:none;--accent:linear-gradient(135deg,#ff2e7e,#ff8a1f);
 --fg:#111827;--mut:#5b6577;--grid:rgba(20,30,60,.10);--daybg:#fffdf6;--nightbg:#c3cfe8;--day:#8794b0;--halo:rgba(255,255,255,.92);
 --t:#e11d48;--d:#16a34a;--f:#9333ea;--w:#2563eb;--s:#64748b;--p:#0891b2;--h:#d97706;--r:#059669;--sn:#6366f1;--g:#f59e0b}
@@ -148,17 +148,18 @@ const fmtH=h=>(h%12||12)+(h<12?"a":"p");
 const svg=document.getElementById("svg"),ax=document.getElementById("ax"),sc=document.getElementById("sc");
 let N=0,H=[],panels=[],W=0,HT=0,sel=0;
 /* Text size: K follows the iPhone's Dynamic Type setting (1 = default). The charts are drawn in fixed units, then scaled up by K. */
-let K=1;const SL=()=>sc.scrollLeft/K,CW=()=>sc.clientWidth/K;
+const UI=1.2;/* overall size of the app: 1 = original, 1.2 = 20% bigger */
+let K=UI;const SL=()=>sc.scrollLeft/K,CW=()=>sc.clientWidth/K;
 const kp=document.createElement("div");kp.id="kp";kp.setAttribute("aria-hidden","true");kp.textContent="Aa";
 kp.style.cssText="font:-apple-system-body;position:absolute;left:-99px;top:0;visibility:hidden;pointer-events:none;display:inline-block;white-space:nowrap";
 document.body.append(kp);
 const SYSFONT=(()=>{try{return CSS.supports("font","-apple-system-body")||!!kp.style.font}catch(e){return !!kp.style.font}})();
 let sysPx=17;
-const calcK=()=>{let k=1;if(SYSFONT){const f=parseFloat(getComputedStyle(kp).fontSize);if(f>0){sysPx=f;k=f/17}}return clamp(k,.8,2)};
+const calcK=()=>{let k=1;if(SYSFONT){const f=parseFloat(getComputedStyle(kp).fontSize);if(f>0){sysPx=f;k=f/17}}return clamp(k*UI,.96,2.4)};
 function applyK(force){
   const k=force||calcK();if(Math.abs(k-K)<.005)return;
   const had=H.length,tl=had?H[0].time.getTime()+((SL()-L-STEP/2)/STEP)*36e5:0;
-  K=k;document.documentElement.style.setProperty("--k",k);document.body.classList.toggle("big",k>1.15);
+  K=k;document.documentElement.style.setProperty("--k",k);document.body.classList.toggle("big",k>1.45);
   if(had){STEP=clamp(STEP,minStep(),64);draw();sc.scrollLeft=Math.max(0,(L+STEP/2+((tl-H[0].time.getTime())/36e5)*STEP)*K)}
 }
 
@@ -526,7 +527,7 @@ if(cfg.hv!==2){if(!Object.keys(cfg.hide||{}).length)cfg.hide={dew:true,rh:true};
 function initZoom(){
   if(zoomSet)return;
   const cw=sc.clientWidth>120?CW():innerWidth/K-24-AXW;
-  STEP=clamp((cw-L-R)/48,Math.max(2,(CW()-L-R)/all.length),64);zoomSet=true;
+  STEP=clamp((cw-L-R)/(48/K),Math.max(2,(CW()-L-R)/all.length),64);zoomSet=true;
 }
 const agoTxt=()=>{const d=new Date(dataAt),same=d.toDateString()===new Date().toDateString();return d.toLocaleString([],same?{hour:"numeric",minute:"2-digit"}:{weekday:"short",hour:"numeric",minute:"2-digit"})};
 /* the last good forecast is kept on the device so the app opens instantly and still works offline; alerts are never saved */
@@ -810,7 +811,7 @@ const TIPS=[
  {id:"radar",h:"Radar.",b:"Below the graphs, a looping radar picture shows recent rain and snow from the nearest National Weather Service radar. Switch to National for the whole country."},
  {id:"settings",h:"Location and theme.",b:"Tap the gear to enter a place, choose which data to show, or pick a theme. The app asks for your location when it opens (US only)."},
  {id:"privacy",h:"Privacy.",b:"Your settings stay on your device. To get your forecast, the app sends your coordinates to weather.gov, and place searches go to Open-Meteo. Radar pictures load from radar.weather.gov. There are no accounts or tracking."},
- {id:"version",h:"Version.",b:()=>BUILD+" · Text size "+Math.round(K*100)+"%"+(SYSFONT?" (iOS reports "+sysPx+" pt)":" (this browser doesn't report a system text size)")+". The app checks for a newer version each time you open it."},
+ {id:"version",h:"Version.",b:()=>BUILD+" · Text size "+Math.round(sysPx/17*100)+"%, app scale "+Math.round(K*100)+"%"+(SYSFONT?" (iOS reports "+sysPx+" pt)":" (this browser doesn't report a system text size)")+". The app checks for a newer version each time you open it."},
  {id:"data",h:"Data.",b:"Forecasts and alerts come from the National Weather Service (weather.gov) and reload each time you open or refresh."}
 ];
 const tipOf=id=>TIPS.find(t=>t.id===id),tipText=t=>typeof t.b==="function"?t.b():t.b;
