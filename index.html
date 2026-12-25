@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Hourly Forecast</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Forecast">
-<meta name="build" content="2026-12-25.22">
+<meta name="build" content="2026-12-25.23">
 <meta name="theme-color" content="#05070d" media="(prefers-color-scheme: dark)">
 <style>
 :root{--k:1.2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
@@ -642,7 +642,7 @@ async function live(retry){
     const first=topKey!==key;topKey=key;lastLive=dataAt=Date.now();setState("ready");saveSnap(key);
     initZoom();
     show();if(first)sc.scrollLeft=0;renderTop();loadRadar();
-    if(firstRun&&!tourShown){tourShown=true;setTimeout(startTour,700)}
+    if(firstRun&&!tourShown){tourShown=true;setTimeout(()=>startTour(),700)}
     status("Live · weather.gov · "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+note);
   }catch(e){
     const c=e&&e.code,sc2=e&&e.status,have=all.length>0;
@@ -831,7 +831,7 @@ document.getElementById("x").addEventListener("click",()=>{sheet.hidden=true});
 sheet.addEventListener("click",e=>{if(e.target===sheet)sheet.hidden=true});
 document.getElementById("lf").addEventListener("submit",async e=>{
   e.preventDefault();const q=qIn.value.trim();if(q.length<2)return;
-  showRes([],"Searching…");
+  qIn.blur();showRes([],"Searching…");
   try{const list=await geocode(q);showRes(list,list.length?"":"No US places found. Try a city and state, or a ZIP code.")}
   catch(err){showRes([],"Couldn't search right now. Check your connection and try again.")}
 });
@@ -981,8 +981,22 @@ function showTour(){
   if(r){try{const target=r.height>innerHeight*.5?70:Math.max(70,(innerHeight-r.height)/2-60);window.scrollBy({top:r.top-target,behavior:"smooth"})}catch(e){}}
   tourPlace();clearTimeout(tourT);tourT=setTimeout(tourPlace,450);
 }
-function startTour(){
+/* iPhone Safari zooms in when a text box is focused and stays zoomed afterwards. This puts the page back to fit the screen. */
+const vpm=document.querySelector('meta[name="viewport"]'),VPC=vpm.content;
+const zoomedIn=()=>{const v=window.visualViewport;return !!v&&v.scale>1.02};
+function fitPage(){
+  try{
+    const a=document.activeElement;if(a&&a!==document.body&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))a.blur();
+    if(!zoomedIn())return false;
+    vpm.content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover";
+    setTimeout(()=>{vpm.content=VPC},250);
+    return true;
+  }catch(e){return false}
+}
+document.addEventListener("focusout",e=>{if(e.target&&e.target.tagName==="INPUT"&&e.target.type!=="checkbox")setTimeout(fitPage,150)});
+function startTour(again){
   if(tourOn||document.body.dataset.st!=="ready")return;
+  if(!again&&fitPage()){setTimeout(()=>startTour(true),450);return}
   tourSteps=TOUR.filter(x=>{if(!x.sel&&!x.pk)return true;const r=tourRect(x);return r&&r.height>0});tourI=0;tourOn=true;
   document.getElementById("tour").hidden=false;showTour();
 }
