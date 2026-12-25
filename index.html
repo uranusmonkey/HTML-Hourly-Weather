@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Forecast">
-<meta name="build" content="2026-12-25.14">
+<meta name="build" content="2026-12-25.17">
 <meta name="theme-color" content="#05070d" media="(prefers-color-scheme: dark)">
 <style>
 :root{--k:1.2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
@@ -265,8 +265,8 @@ function renderTop(){
     top.append(d);
   });
   if(!alerts.length)top.append(el("div","noal",alertsState==="ok"?"✓ No active weather alerts":alertsState==="cache"?"Checking for weather alerts…":"Couldn't check weather alerts right now"));
-  const sm0=el("div","sum");sm0.id="sum";top.append(sm0);renderSum();
   const cd=el("div");cd.id="cond";top.append(cd);renderCond();
+  const un=el("div");un.id="upn";un.append(el("div","cap","Up next"));const sm0=el("div","sum");sm0.id="sum";un.append(sm0);top.append(un);renderSum();
   if(!fc.length)return;
   const days=[];fc.forEach(p=>{const l=days[days.length-1];if(p.isDaytime)days.push({day:p});else if(l&&l.day&&!l.night)l.night=p;else days.push({night:p})});
   top.append(el("div","cap","3-day forecast"));
@@ -321,6 +321,7 @@ function outlookLines(){
 function renderSum(){
   const box=document.getElementById("sum");if(!box)return;box.textContent="";
   outlookLines().forEach(l=>{const d=document.createElement("div");d.textContent=l;box.append(d)});
+  document.getElementById("upn").hidden=!box.childNodes.length;
 }
 function renderCond(){
   const box=document.getElementById("cond");if(!box)return;box.textContent="";
@@ -990,25 +991,23 @@ document.getElementById("tskip").onclick=endTour;
 addEventListener("resize",tourPlace);addEventListener("scroll",tourPlace,{passive:true});
 document.getElementById("replay").addEventListener("click",()=>{hs.hidden=true;startTour()});
 (()=>{
-  const S=180,mk=()=>{const c=document.createElement("canvas");c.width=c.height=S;return c},c=mk(),x=c.getContext("2d"),hz=118;
-  let g=x.createLinearGradient(0,0,0,S);[[0,"#10002b"],[.42,"#6a1b9a"],[.68,"#ff2e93"],[.88,"#ff8a3d"],[1,"#ffd166"]].forEach(a=>g.addColorStop(...a));
-  x.fillStyle=g;x.fillRect(0,0,S,S);
-  x.fillStyle="#fff";x.globalAlpha=.8;[[20,16,1.2],[58,28,.9],[142,20,1.3],[164,52,.9],[112,12,.8],[34,60,.8]].forEach(([a,b,r])=>{x.beginPath();x.arc(a,b,r,0,7);x.fill()});x.globalAlpha=1;
-  const s=mk(),y=s.getContext("2d");g=y.createLinearGradient(0,52,0,140);[[0,"#fff27a"],[.55,"#ff9a3c"],[1,"#ff2e93"]].forEach(a=>g.addColorStop(...a));
-  y.fillStyle=g;y.beginPath();y.arc(90,96,44,0,7);y.fill();y.globalCompositeOperation="destination-out";
-  for(let i=0;i<5;i++)y.fillRect(0,88+i*7.5,S,1.4+i*1.3);
-  x.shadowColor="#ff2e93";x.shadowBlur=24;x.drawImage(s,0,0);x.shadowBlur=0;
-  g=x.createLinearGradient(0,hz,0,S);g.addColorStop(0,"#1c0640");g.addColorStop(1,"#05010d");x.fillStyle=g;x.fillRect(0,hz,S,S-hz);
-  x.fillStyle="#0b0120";[[124,26],[134,12],[142,34],[154,20],[164,30],[172,16]].forEach(([a,h])=>x.fillRect(a,hz-h,11,h));
-  x.strokeStyle="rgba(255,46,147,.7)";x.lineWidth=1;
-  for(let i=-8;i<=8;i++){x.beginPath();x.moveTo(90,hz);x.lineTo(90+i*28,S);x.stroke()}
-  x.strokeStyle="rgba(44,245,255,.55)";for(let i=1;i<6;i++){const yy=hz+Math.pow(i/6,1.8)*(S-hz);x.beginPath();x.moveTo(0,yy);x.lineTo(S,yy);x.stroke()}
-  x.shadowColor="#2cf5ff";x.shadowBlur=8;x.fillStyle="#2cf5ff";x.fillRect(0,hz-.5,S,1.6);
-  x.strokeStyle="#2cf5ff";x.lineWidth=4;x.lineJoin=x.lineCap="round";x.beginPath();
-  [[12,164],[42,148],[66,158],[98,136],[128,150],[168,128]].forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.stroke();
-  x.fillStyle="#fff";x.beginPath();x.arc(168,128,4.5,0,7);x.fill();x.shadowBlur=0;
-  x.strokeStyle="#0b0120";x.lineWidth=4;x.beginPath();x.moveTo(26,hz);x.quadraticCurveTo(31,92,24,64);x.stroke();
-  x.lineWidth=3;[-2.9,-2.4,-1.9,-1.3,-.8,-.3].forEach(t=>{x.beginPath();x.moveTo(24,64);x.quadraticCurveTo(24+Math.cos(t)*16,64+Math.sin(t)*16-8,24+Math.cos(t)*32,64+Math.sin(t)*32+8);x.stroke()});
+  /* Home Screen icon: a glowing hourly forecast curve over faint weather symbols */
+  const S=180,c=document.createElement("canvas");c.width=c.height=S;const x=c.getContext("2d");
+  let g=x.createLinearGradient(0,0,S,S);g.addColorStop(0,"#0c1226");g.addColorStop(1,"#2a1760");x.fillStyle=g;x.fillRect(0,0,S,S);
+  x.lineCap=x.lineJoin="round";
+  /* faint weather symbols in the background */
+  x.strokeStyle="rgba(200,212,255,.32)";x.fillStyle="rgba(200,212,255,.32)";x.lineWidth=4;
+  x.beginPath();x.arc(144,34,10,0,7);x.stroke();for(let k=0;k<8;k++){const a=k*Math.PI/4;x.beginPath();x.moveTo(144+Math.cos(a)*16,34+Math.sin(a)*16);x.lineTo(144+Math.cos(a)*22,34+Math.sin(a)*22);x.stroke()}
+  x.beginPath();[[30,36,9],[42,29,12],[56,36,9]].forEach(([a,b,r])=>{x.moveTo(a+r,b);x.arc(a,b,r,0,7)});x.rect(30,34,26,11);x.fill();
+  [[34,150],[52,162],[150,146]].forEach(([a,b])=>{x.beginPath();x.moveTo(a,b-9);x.quadraticCurveTo(a+7,b+1,a,b+4);x.quadraticCurveTo(a-7,b+1,a,b-9);x.fill()});
+  x.beginPath();for(let k=0;k<3;k++){const a=k*Math.PI/3;x.moveTo(150+Math.cos(a)*11,164+Math.sin(a)*11);x.lineTo(150-Math.cos(a)*11,164-Math.sin(a)*11)}x.stroke();
+  x.strokeStyle="rgba(255,255,255,.06)";x.lineWidth=1;for(let k=1;k<5;k++){x.beginPath();x.moveTo(0,k*S/5);x.lineTo(S,k*S/5);x.stroke()}
+  const P=()=>{x.beginPath();x.moveTo(-8,128);x.bezierCurveTo(26,128,34,64,70,64);x.bezierCurveTo(104,64,108,118,140,112);x.bezierCurveTo(158,108,166,84,190,72)};
+  P();x.lineTo(190,190);x.lineTo(-8,190);x.closePath();g=x.createLinearGradient(0,60,0,170);g.addColorStop(0,"rgba(80,200,255,.35)");g.addColorStop(1,"rgba(80,200,255,0)");x.fillStyle=g;x.fill();
+  g=x.createLinearGradient(0,0,S,0);g.addColorStop(0,"#37d6ff");g.addColorStop(.55,"#8a6bff");g.addColorStop(1,"#ff7ab0");
+  x.strokeStyle=g;x.lineWidth=9;x.shadowColor="rgba(120,140,255,.7)";x.shadowBlur=18;P();x.stroke();x.shadowBlur=0;
+  x.fillStyle="#fff";x.shadowColor="rgba(255,255,255,.8)";x.shadowBlur=14;x.beginPath();x.arc(70,64,9,0,7);x.fill();x.shadowBlur=0;
+  x.strokeStyle="rgba(255,255,255,.45)";x.lineWidth=2;x.beginPath();x.arc(70,64,16,0,7);x.stroke();
   const l=document.createElement("link");l.rel="apple-touch-icon";l.href=c.toDataURL("image/png");document.head.appendChild(l);
 })();
 /* haptics: Android vibrates; iPhone gets a tap from a hidden iOS switch control (needs iOS 17.4+) */
