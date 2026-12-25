@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Forecast">
-<meta name="build" content="2026-12-25.17">
+<meta name="build" content="2026-12-25.18">
 <meta name="theme-color" content="#05070d" media="(prefers-color-scheme: dark)">
 <style>
 :root{--k:1.2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
@@ -28,7 +28,8 @@ button:disabled{opacity:.5}
 text{font:11px -apple-system,sans-serif;fill:var(--mut)}
 .ttl{font-weight:700;font-size:14px;fill:var(--fg)}
 .sum{background:var(--card);border:1px solid var(--bd);border-radius:1rem;padding:0.6875rem 0.875rem;margin-bottom:1.125rem;font-size:0.9375rem;line-height:1.45;box-shadow:0 2px 8px rgba(0,0,0,.16)}.sum:empty{display:none}.sum div+div{margin-top:0.375rem}
-#jn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(1rem + env(safe-area-inset-bottom,0px));z-index:15;background:var(--accent);color:#fff;font-weight:700;border-color:transparent;box-shadow:0 6px 18px rgba(0,0,0,.35);padding:0.5rem 1.125rem}
+.jnw{position:sticky;bottom:calc(0.75rem + env(safe-area-inset-bottom,0px));z-index:15;display:flex;justify-content:center;padding:0.625rem 0 0.25rem;pointer-events:none}.jnw:has(#jn[hidden]){display:none}
+#jn{pointer-events:auto;background:var(--accent);color:#fff;font-weight:700;border-color:transparent;box-shadow:0 6px 18px rgba(0,0,0,.35);padding:0.5rem 1.125rem}
 .rbox{touch-action:pan-y}.rbox.zoomed{touch-action:none}.rbox img{transform-origin:0 0;-webkit-user-drag:none;user-select:none}
 #rzr{position:absolute;top:0.5rem;right:0.5rem;z-index:2;padding:0.25rem 0.75rem;font-size:0.75rem;background:rgba(0,0,0,.62);color:#fff;border-color:rgba(255,255,255,.3)}
 .foot{color:var(--mut);font-size:0.75rem;padding:0.625rem 1rem 0.875rem}
@@ -106,13 +107,13 @@ body:not([data-st="ready"]) #top,body:not([data-st="ready"]) #hcap,body:not([dat
 <div id="need"><h2 id="nt"></h2><p id="np"></p><button class="wide acc" id="nb1"></button><button class="wide" id="nb2"></button></div>
 <div id="top"></div>
 <div class="cap" id="hcap" style="margin:0 12px">Hourly forecast</div>
-<div class="cw"><svg class="ax" id="ax"></svg><div class="scroll" id="sc"><svg id="svg"></svg></div></div>
+<div id="gw"><div class="cw"><svg class="ax" id="ax"></svg><div class="scroll" id="sc"><svg id="svg"></svg></div></div>
+<div class="jnw"><button id="jn" hidden>Now</button></div></div>
 <section id="radar"><div class="cap">Radar</div><div class="rcard">
 <div class="rtabs"><button class="on" data-v="local">Local</button><button data-v="nat">National</button></div>
 <div class="rbox sk" id="rbox"><img id="rimg" alt="Animated weather radar loop" decoding="async" draggable="false"><div class="rmsg" id="rmsg">Loading radar…</div><button id="rzr" hidden>Reset zoom</button></div>
 <div class="rfoot"><span id="rnote"></span><a href="https://radar.weather.gov/" target="_blank" rel="noopener noreferrer">Interactive radar ↗</a></div></div></section>
-<button id="jn" hidden>Now</button>
-<div class="tipbar"><button id="tipbtn">☕ Buy me a coffee</button></div>
+<div class="tipbar"><button id="tipbtn">☕ Like this app? Support me here</button></div>
 <div class="sheet" id="tsheet" hidden><div class="panel">
 <div class="ph"><b>☕ Tip jar</b><button id="tx">Close</button></div>
 <p>Enjoying the app? If it's useful to you, you can buy me a coffee with a tip. It's completely optional, and the app stays free either way. Thank you!</p>
