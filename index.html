@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Forecast">
-<meta name="build" content="2026-12-26.1">
+<meta name="build" content="2026-12-25.9">
 <meta name="theme-color" content="#05070d" media="(prefers-color-scheme: dark)">
 <style>
 :root{--k:1.2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
@@ -284,7 +284,8 @@ function renderTop(){
   });
   top.append(box);
 }
-/* "what's coming": rain, snow and ice in the next 3 days, from the hourly data */
+/* "what's coming": rain, snow and ice in the next 3 days, from the hourly data. Lighter amounts than these are left out. */
+const MIN_RAIN=.1,MIN_SNOW=.5,MIN_ICE=.01;/* inches, total for one wet period */
 function outlookLines(){
   if(!H.length)return [];
   const now=Date.now(),i0=clamp(Math.floor((now-H[0].time.getTime())/36e5),0,N-1),end=Math.min(N,i0+72);
@@ -301,7 +302,9 @@ function outlookLines(){
     let q=0,sn=0,ic=0,tt=0,th=0;for(let k=i;k<=last;k++){q+=H[k].qpf;sn+=H[k].snow;ic+=H[k].ice||0;tt+=H[k].t;th=Math.max(th,H[k].thun||0)}
     per.push({a:i,b:last+1,q,sn,ic,th,avgT:tt/(last-i+1)});i=last;
   }
-  const out=per.filter(x=>x.q>=.02||x.sn>=.1||x.ic>=.01).map(x=>{
+  const snowy=x=>x.sn>=.1&&x.avgT<34;
+  const big=per.filter(x=>x.ic>=MIN_ICE||x.sn>=MIN_SNOW||(!snowy(x)&&x.q>=MIN_RAIN));
+  const out=big.map(x=>{
     const type=x.ic>=.01?"Freezing rain":x.sn>=.1?(x.avgT>=34?"Rain and snow":"Snow"):"Rain",
       em={"Freezing rain":"🧊","Snow":"❄️","Rain and snow":"🌨️","Rain":"🌧️"}[type],
       amt=type==="Freezing rain"?x.ic:type==="Rain"?x.q:x.sn,
@@ -312,7 +315,7 @@ function outlookLines(){
     when+=hr(eMs)+(eD!==sD||(startNow&&eD!==kToday)?dw(eMs-1):"");
     return em+" "+type+" "+when+" · about "+amtTxt+" in"+(x.th>=30?" · thunder possible":"");
   });
-  if(!out.length){const hrs=end-i0;return ["✅ No rain or snow expected for the next "+(hrs>=66?"3 days":hrs+" hours")]}
+  if(!out.length){const hrs=end-i0;return ["✅ No "+(per.length?"significant ":"")+"rain or snow expected for the next "+(hrs>=66?"3 days":hrs+" hours")]}
   return out.length>2?out.slice(0,2).concat(["+ "+(out.length-2)+" more in the next 3 days"]):out;
 }
 function renderSum(){
