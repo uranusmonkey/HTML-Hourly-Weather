@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Forecast">
-<meta name="build" content="2026-12-25.1">
+<meta name="build" content="2026-12-25.2">
 <meta name="theme-color" content="#05070d" media="(prefers-color-scheme: dark)">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
@@ -27,6 +27,9 @@ button:disabled{opacity:.5}
 #svg{display:block;touch-action:pan-y;-webkit-touch-callout:none}
 text{font:11px -apple-system,sans-serif;fill:var(--mut)}
 .ttl{font-weight:700;font-size:14px;fill:var(--fg)}
+.rip{position:fixed;z-index:30;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;border:3px solid var(--fg);background:rgba(128,128,128,.18);pointer-events:none;animation:rip .42s ease-out forwards}
+@keyframes rip{0%{transform:scale(.35);opacity:.95}100%{transform:scale(1.5);opacity:0}}
+@media (prefers-reduced-motion:reduce){.rip{animation-duration:.01s}}
 .foot{color:var(--mut);font-size:12px;padding:10px 16px 14px}
 #top{margin:0 12px 18px}#top:empty{display:none}
 .al{border-radius:14px;margin-bottom:12px;border:1px solid var(--ac);border-left:5px solid var(--ac);overflow:hidden}
@@ -457,7 +460,7 @@ svg.addEventListener("pointerdown",e=>{
   if(ptrs.size===2){clearTimeout(timer);scrubbing=false;mark();mode="pinch";const [d,mx]=dist();pinch={d,step:STEP,hrs:(sc.scrollLeft+mx-sc.getBoundingClientRect().left-L)/STEP}}
   else if(ptrs.size===1){base(e);
     if(e.pointerType==="mouse")mode="pan";
-    else{mode="wait";timer=setTimeout(()=>{if(mode==="wait"){mode="scrub";scrubbing=true;buzz();pick([...ptrs.values()][0])}},HOLD)}}
+    else{mode="wait";timer=setTimeout(()=>{if(mode==="wait"){mode="scrub";scrubbing=true;buzz();const pt=[...ptrs.values()][0];ripple(pt);pick(pt)}},HOLD)}}
 });
 svg.addEventListener("pointermove",e=>{
   if(!ptrs.has(e.pointerId)){if(e.pointerType==="mouse"){scrubbing=true;pick(e)}return}
@@ -888,6 +891,7 @@ document.getElementById("replay").addEventListener("click",()=>{hs.hidden=true;s
 /* haptics: Android vibrates; iPhone gets a tap from a hidden iOS switch control (needs iOS 17.4+) */
 const hap=document.createElement("label");hap.setAttribute("aria-hidden","true");hap.style.cssText="position:fixed;left:-99px;top:-99px;opacity:0;pointer-events:none";
 const sw=document.createElement("input");sw.type="checkbox";sw.setAttribute("switch","");hap.append(sw);document.body.append(hap);
+function ripple(e){const d=document.createElement("div");d.className="rip";d.style.left=e.clientX+"px";d.style.top=e.clientY+"px";document.body.append(d);setTimeout(()=>d.remove(),500)}
 function buzz(){try{if(navigator.vibrate&&navigator.vibrate(15))return}catch(e){}try{hap.click()}catch(e){}}
 (()=>{
   const blk=(h,m)=>`<div class="sk" style="height:${h}px;${m||""}"></div>`;
