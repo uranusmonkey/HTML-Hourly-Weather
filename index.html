@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Forecast">
-<meta name="build" content="2026-12-25.26">
+<meta name="build" content="2026-12-25.27">
 <meta name="theme-color" content="#05070d" media="(prefers-color-scheme: dark)">
 <style>
 :root{--k:1.2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
@@ -28,7 +28,7 @@ button:disabled{opacity:.5}
 text{font:11px -apple-system,sans-serif;fill:var(--mut)}
 .ttl{font-weight:700;font-size:14px;fill:var(--fg)}
 .sum{background:var(--card);border:1px solid var(--bd);border-radius:1rem;padding:0.6875rem 0.875rem;margin-bottom:1.125rem;font-size:0.9375rem;line-height:1.45;box-shadow:0 2px 8px rgba(0,0,0,.16)}.sum:empty{display:none}.sum div+div{margin-top:0.375rem}
-.dbw{position:sticky;top:0;height:0;z-index:14}.db{position:absolute;top:0.375rem;left:0.75rem;right:0.75rem;display:flex;overflow:hidden;background:var(--card);border:1px solid var(--bd);border-radius:0.875rem;box-shadow:0 2px 10px rgba(0,0,0,.22);opacity:0;visibility:hidden;transition:opacity .18s;pointer-events:none}.db.on{opacity:1;visibility:visible}.dba{flex:none}.dbc{flex:1;min-width:0;overflow:hidden}#dsvg{display:block;will-change:transform}
+.dbw{position:sticky;top:0;height:0;z-index:14}.db{position:absolute;top:calc(1.75rem + env(safe-area-inset-top,0px));left:0.75rem;right:0.75rem;display:flex;overflow:hidden;background:var(--card);border:1px solid var(--bd);border-radius:0.875rem;box-shadow:0 2px 10px rgba(0,0,0,.22);opacity:0;visibility:hidden;transition:opacity .18s;pointer-events:none}.db.on{opacity:1;visibility:visible}.dba{flex:none}.dbc{flex:1;min-width:0;overflow:hidden}#dsvg{display:block;will-change:transform}
 .jnw{position:sticky;bottom:calc(0.75rem + env(safe-area-inset-bottom,0px));z-index:15;display:flex;justify-content:center;padding:0.625rem 0 0.25rem;pointer-events:none}.jnw:has(#jn[hidden]){display:none}
 #jn{pointer-events:auto;background:var(--accent);color:#fff;font-weight:700;border-color:transparent;box-shadow:0 6px 18px rgba(0,0,0,.35);padding:0.5rem 1.125rem}
 .rbox{touch-action:pan-y}.rbox.zoomed{touch-action:none}.rbox img{transform-origin:0 0;-webkit-user-drag:none;user-select:none}
