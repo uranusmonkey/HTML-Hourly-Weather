@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Forecast">
-<meta name="build" content="2026-12-25.25">
+<meta name="build" content="2026-12-25.26">
 <meta name="theme-color" content="#05070d" media="(prefers-color-scheme: dark)">
 <style>
 :root{--k:1.2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
@@ -28,6 +28,7 @@ button:disabled{opacity:.5}
 text{font:11px -apple-system,sans-serif;fill:var(--mut)}
 .ttl{font-weight:700;font-size:14px;fill:var(--fg)}
 .sum{background:var(--card);border:1px solid var(--bd);border-radius:1rem;padding:0.6875rem 0.875rem;margin-bottom:1.125rem;font-size:0.9375rem;line-height:1.45;box-shadow:0 2px 8px rgba(0,0,0,.16)}.sum:empty{display:none}.sum div+div{margin-top:0.375rem}
+.dbw{position:sticky;top:0;height:0;z-index:14}.db{position:absolute;top:0.375rem;left:0.75rem;right:0.75rem;display:flex;overflow:hidden;background:var(--card);border:1px solid var(--bd);border-radius:0.875rem;box-shadow:0 2px 10px rgba(0,0,0,.22);opacity:0;visibility:hidden;transition:opacity .18s;pointer-events:none}.db.on{opacity:1;visibility:visible}.dba{flex:none}.dbc{flex:1;min-width:0;overflow:hidden}#dsvg{display:block;will-change:transform}
 .jnw{position:sticky;bottom:calc(0.75rem + env(safe-area-inset-bottom,0px));z-index:15;display:flex;justify-content:center;padding:0.625rem 0 0.25rem;pointer-events:none}.jnw:has(#jn[hidden]){display:none}
 #jn{pointer-events:auto;background:var(--accent);color:#fff;font-weight:700;border-color:transparent;box-shadow:0 6px 18px rgba(0,0,0,.35);padding:0.5rem 1.125rem}
 .rbox{touch-action:pan-y}.rbox.zoomed{touch-action:none}.rbox img{transform-origin:0 0;-webkit-user-drag:none;user-select:none}
@@ -107,7 +108,8 @@ body:not([data-st="ready"]) #top,body:not([data-st="ready"]) #hcap,body:not([dat
 <div id="need"><h2 id="nt"></h2><p id="np"></p><button class="wide acc" id="nb1"></button><button class="wide" id="nb2"></button></div>
 <div id="top"></div>
 <div class="cap" id="hcap" style="margin:0 12px">Hourly forecast</div>
-<div id="gw"><div class="cw"><svg class="ax" id="ax"></svg><div class="scroll" id="sc"><svg id="svg"></svg></div></div>
+<div id="gw"><div class="dbw"><div class="db" id="db"><div class="dba" id="dba"></div><div class="dbc"><svg id="dsvg"></svg></div></div></div>
+<div class="cw"><svg class="ax" id="ax"></svg><div class="scroll" id="sc"><svg id="svg"></svg></div></div>
 <div class="jnw"><button id="jn" hidden>Now</button></div></div>
 <section id="radar"><div class="cap">Radar</div><div class="rcard">
 <div class="rtabs"><button class="on" data-v="local">Local</button><button data-v="nat">National</button></div>
@@ -153,7 +155,7 @@ const feelsF=(t,w)=>(t<=50&&w>=3)?35.74+.6215*t-35.75*Math.pow(w,.16)+.4275*t*Ma
 const rhF=(t,d)=>{const a=(t-32)*5/9,b=(d-32)*5/9;return clamp(100*Math.exp(17.625*b/(243.04+b))/Math.exp(17.625*a/(243.04+a)),5,100)};
 const dirs=["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
 const fmtH=h=>(h%12||12)+(h<12?"a":"p");
-const svg=document.getElementById("svg"),ax=document.getElementById("ax"),sc=document.getElementById("sc");
+const svg=document.getElementById("svg"),ax=document.getElementById("ax"),sc=document.getElementById("sc"),dsvg=document.getElementById("dsvg"),dbar=document.getElementById("db");
 let N=0,H=[],panels=[],W=0,HT=0,sel=0;
 /* Text size: K follows the iPhone's Dynamic Type setting (1 = default). The charts are drawn in fixed units, then scaled up by K. */
 const UI=1.2;/* overall size of the app: 1 = original, 1.2 = 20% bigger */
@@ -457,11 +459,25 @@ function draw(){
   g.push(`<line id="cx" y1="${TOP-4}" y2="${HT-4}" stroke="${C('--fg')}" stroke-width="1.5" stroke-dasharray="3 3" style="display:none"/><g id="pk"></g>`);
   svg.setAttribute("width",W*K);svg.setAttribute("height",HT*K);svg.setAttribute("viewBox",`0 0 ${W} ${HT}`);svg.innerHTML=g.join("");
   ax.setAttribute("width",AXW*K);ax.setAttribute("height",HT*K);ax.setAttribute("viewBox",`0 0 ${AXW} ${HT}`);ax.innerHTML=a.join("");
-  placeTitles();placeDays();mark();updJn();
+  const dg=[];starts.forEach((i,k)=>{
+    const st=i===0?L:X(i),en=k+1<starts.length?X(starts[k+1]):W;
+    if(i>0)dg.push(`<line x1="${st}" x2="${st}" y1="4" y2="24" stroke="${C('--day')}" stroke-width="1.4"/>`);
+    dg.push(`<text class="dl" data-s="${st}" data-e="${en}" data-short="${fmtIn(undefined,{weekday:"short"},H[i].time)}" x="${st+4}" y="19" style="font-weight:700;font-size:14px;fill:${C('--fg')}">${fmtIn(undefined,{weekday:"short",month:"short",day:"numeric"},H[i].time)}</text>`);
+  });
+  dsvg.setAttribute("width",W*K);dsvg.setAttribute("height",28*K);dsvg.setAttribute("viewBox",`0 0 ${W} 28`);dsvg.innerHTML=dg.join("");
+  document.getElementById("dba").style.width=AXW*K+"px";
+  placeTitles();placeDays();mark();updJn();updDb();
 }
+/* a small date bar that stays at the top of the screen while you scroll down through the graphs */
+function updDb(){
+  const r=document.querySelector(".cw").getBoundingClientRect();
+  dbar.classList.toggle("on",r.top<-24*K&&r.bottom>64*K);
+}
+addEventListener("scroll",updDb,{passive:true});
 function placeDays(){
   const sl=SL();
-  svg.querySelectorAll(".dl").forEach(t=>{
+  dsvg.style.transform=`translateX(${-sc.scrollLeft}px)`;
+  [...svg.querySelectorAll(".dl"),...dsvg.querySelectorAll(".dl")].forEach(t=>{
     if(!t._f){
       t._f=t.textContent;t._s=t.dataset.short;
       const m=x=>{t.textContent=x;return (t.getComputedTextLength&&t.getComputedTextLength())||x.length*8};
