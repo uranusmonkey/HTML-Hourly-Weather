@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Forecast">
-<meta name="build" content="2026-12-25.24">
+<meta name="build" content="2026-12-25.25">
 <meta name="theme-color" content="#05070d" media="(prefers-color-scheme: dark)">
 <style>
 :root{--k:1.2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
@@ -78,7 +78,7 @@ body:not([data-st="ready"]) #top,body:not([data-st="ready"]) #hcap,body:not([dat
 .rbox .rmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:1rem;color:#cbd5e1;font-size:0.875rem}
 .rbox .rmsg[hidden]{display:none}
 .rfoot{display:flex;justify-content:space-between;align-items:center;gap:0.625rem;padding:0 0.75rem 0.75rem;font-size:0.75rem;color:var(--mut)}.rfoot a{color:var(--fg);font-weight:700}
-.tbody{max-height:36vh;overflow:auto}
+.tbody{max-height:36vh;max-height:36dvh;overflow:auto}
 #tour[hidden]{display:none}
 .tdim{position:fixed;inset:0;z-index:40;touch-action:none}.tdim.on{background:rgba(0,0,0,.64)}
 .tspot{position:fixed;z-index:41;border-radius:0.875rem;box-shadow:0 0 0 9999px rgba(0,0,0,.64);outline:2px solid rgba(255,255,255,.9);pointer-events:none;transition:left .25s,top .25s,width .25s,height .25s}
@@ -88,8 +88,8 @@ body:not([data-st="ready"]) #top,body:not([data-st="ready"]) #hcap,body:not([dat
 .tlink{background:none;border:0;color:var(--mut);padding:0.5rem 0.25rem}
 #tnext{padding:0.5625rem 1.375rem}
 .sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);display:flex;align-items:flex-end}.sheet[hidden]{display:none}
-.panel{width:100%;max-height:88vh;overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:1.25rem 1.25rem 0 0;padding:1rem 1rem calc(1.375rem + env(safe-area-inset-bottom,0px));box-sizing:border-box}
-.ph{display:flex;justify-content:space-between;align-items:center}.ph b{font-size:1.125rem}
+.panel{width:100%;max-height:88vh;max-height:min(88dvh,calc(100% - 1rem));overflow:auto;overscroll-behavior:contain;background:var(--card);border:1px solid var(--bd);border-radius:1.25rem 1.25rem 0 0;padding:1rem 1rem calc(1.375rem + env(safe-area-inset-bottom,0px));box-sizing:border-box}
+.ph{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-1rem;z-index:2;margin:-1rem -1rem 0;padding:1rem;background:var(--card)}.ph b{font-size:1.125rem}
 #x{background:var(--accent);color:#fff;border-color:transparent;font-weight:700}
 .panel h3{margin:1.125rem 0 0.5rem;font-size:0.75rem;color:var(--mut);text-transform:uppercase;letter-spacing:0.05rem}
 #lf{display:flex;flex-wrap:wrap;gap:0.5rem}
