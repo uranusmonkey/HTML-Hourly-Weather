@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Forecast">
-<meta name="build" content="2026-12-25.27">
+<meta name="build" content="2026-12-25.28">
 <meta name="theme-color" content="#05070d" media="(prefers-color-scheme: dark)">
 <style>
 :root{--k:1.2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
@@ -386,7 +386,8 @@ function draw(){
   const SE=sunEvents(),sx=e=>X(0)+(e.ms-H[0].time.getTime())/36e5*STEP;
   SE.forEach((ev,k)=>{
     const x=sx(ev),col=ev.up?C('--sr'):C('--ss');
-    g.push(`<line x1="${x}" x2="${x}" y1="${TOP-18}" y2="${HT-4}" stroke="${col}" stroke-width="1.4" stroke-dasharray="3 3" opacity=".75"/>`);
+    /* sunrise and sunset lines run only through the graphs, with a short stub above the first one to anchor the label */
+    [[TOP-18,panels[0].y],...panels.map(p=>[p.y,p.y+p.h])].forEach(([y1,y2])=>g.push(`<line x1="${x}" x2="${x}" y1="${y1}" y2="${y2}" stroke="${col}" stroke-width="1.4" stroke-dasharray="3 3" opacity=".75"/>`));
     let lx=x+3,ok=STEP>=6;
     if(ok&&nowX!==null){const px=Math.max(nowX,L+24);if(lx+62>px-24&&lx<px+24){lx=px+28;if(SE[k+1]&&lx+66>sx(SE[k+1])+3)ok=false}}
     if(ok)g.push(`<text x="${lx}" y="33" style="font-size:11px;font-weight:700;fill:${col}">${ev.up?"Rise":"Set"} ${fmtHM(ev.ms)}</text>`);
@@ -429,7 +430,7 @@ function draw(){
     });
   });
   H.forEach((h,i)=>{
-    if(h.hr===0)g.push(`<line x1="${X(i)}" x2="${X(i)}" y1="2" y2="${HT-4}" stroke="${C('--day')}" stroke-width="1.4"/>`);
+    if(h.hr===0)g.push(`<line x1="${X(i)}" x2="${X(i)}" y1="2" y2="${panels[0].y}" stroke="${C('--day')}" stroke-width="1.4"/>`);
   });
   const starts=[];H.forEach((h,i)=>{if(i===0||h.hr===0)starts.push(i)});
   starts.forEach((i,k)=>{
