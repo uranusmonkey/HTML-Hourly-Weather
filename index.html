@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Forecast">
-<meta name="build" content="2026-12-25.28">
+<meta name="build" content="2026-12-25.29">
 <meta name="theme-color" content="#05070d" media="(prefers-color-scheme: dark)">
 <style>
 :root{--k:1.2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
@@ -330,7 +330,7 @@ function renderCond(){
   const box=document.getElementById("cond");if(!box)return;box.textContent="";
   if(!all.length||!H.length)return;
   const hid=cfg.hide||{},nowI=clamp((Date.now()-H[0].time.getTime())/36e5,0,N-1),i0=Math.min(Math.floor(nowI),N-1),i1=Math.min(i0+1,N-1),f=nowI-i0;
-  const items=[["t","Temp","--t"],["feels","Feels like","--f"],["dew","Dew point","--d"],["wind","Wind","--w"],["gust","Gusts","--w"],["sky","Sky cover","--s"],["pr","Precip chance","--p"],["rh","Humidity","--h"],["qpf","Liquid","--r"],["snow","Snow","--sn"],["ice","Ice","--ic"],["thun","Thunder chance","--th"],["vis","Visibility","--vi"]].filter(([k])=>!hid[k]);
+  const items=[["t","Temp","--t"],["feels","Feels like","--f"],["dew","Dew point","--d"],["wind","Wind","--w"],["gust","Gusts","--w"],["sky","Sky cover","--s"],["pr","Precip chance","--p"],["rh","Humidity","--h"],["qpf","Rain","--r"],["snow","Snow","--sn"],["ice","Ice","--ic"],["thun","Thunder chance","--th"],["vis","Visibility","--vi"]].filter(([k])=>!hid[k]);
   if(!items.length)return;
   const cap=document.createElement("div");cap.className="cap";cap.textContent="Current conditions";box.append(cap);
   const g=document.createElement("div");g.className="chips";
@@ -361,7 +361,7 @@ function setData(raw){
    {title:[["Temp","--t","t"],["Dew point","--d","dew"],["Feels like","--f","feels"]],unit:"°F",h:190,min:mn,max:tmax,ticks:rng(mn,tmax,5),lines:[["dew","--d"],["feels","--f"],["t","--t"]]},
    {title:[["Wind","--w","wind"],["Gusts","--w","gust"]],unit:"mph",h:90,min:0,max:gmax,ticks:rng(0,gmax,10),lines:[["gust","--w",1],["wind","--w"]]},
    {title:[["Sky","--s","sky"],["Precip chance","--p","pr"],["Thunder","--th","thun"],["Humidity","--h","rh"]],unit:"%",h:124,min:0,max:100,ticks:[0,50,100],area:["sky","--s"],lines:[["pr","--p"],["thun","--th"],["rh","--h"]]},
-   {title:[["Liquid precip","--r","qpf"]],unit:"in / hr",h:96,pad:36,min:0,max:qmax,ticks:[0,qmax/2,qmax],bars:["qpf","--r"]},
+   {title:[["Rain","--r","qpf"]],unit:"in / hr",h:96,pad:36,min:0,max:qmax,ticks:[0,qmax/2,qmax],bars:["qpf","--r"]},
    {title:[["Snow","--sn","snow"]],unit:"in / hr",h:96,pad:36,min:0,max:smax,ticks:[0,smax/2,smax],bars:["snow","--sn"]},
    {title:[["Ice","--ic","ice"]],unit:"in / hr",h:96,pad:36,min:0,max:imax,ticks:[0,imax],bars:["ice","--ic"]},
    {title:[["Visibility","--vi","vis"]],unit:"mi",h:90,min:0,max:10,ticks:[0,5,10],lines:[["vis","--vi"]]}
@@ -819,7 +819,7 @@ function pickPlace(pl){
   cfg.recent=[pl,...(cfg.recent||[]).filter(r=>r.short!==pl.short)].slice(0,5);
   saveCfg();saveLoc();sheet.hidden=true;live();
 }
-const SERS=[["t","Temperature","--t"],["dew","Dew point","--d"],["feels","Feels like","--f"],["wind","Wind","--w"],["gust","Gusts","--w"],["sky","Sky cover","--s"],["pr","Precip chance","--p"],["rh","Humidity","--h"],["qpf","Liquid precip","--r"],["snow","Snow","--sn"],["thun","Thunder chance (when expected)","--th"],["ice","Ice (when expected)","--ic"],["vis","Visibility (when low)","--vi"]];
+const SERS=[["t","Temperature","--t"],["dew","Dew point","--d"],["feels","Feels like","--f"],["wind","Wind","--w"],["gust","Gusts","--w"],["sky","Sky cover","--s"],["pr","Precip chance","--p"],["rh","Humidity","--h"],["qpf","Rain","--r"],["snow","Snow","--sn"],["thun","Thunder chance (when expected)","--th"],["ice","Ice (when expected)","--ic"],["vis","Visibility (when low)","--vi"]];
 const refresh=()=>{if(all.length){setData(all);renderCond()}};
 function renderChecks(){
   const box=document.getElementById("chk");box.textContent="";
